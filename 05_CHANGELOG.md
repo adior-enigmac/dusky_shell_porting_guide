@@ -4,6 +4,46 @@ This document records all modifications made to establish the standalone Dusky L
 
 ---
 
+### [2026-11-18 22:15] Python 3.15 & Hyprland 0.57.2 Serpantinum Overhaul & Resiliency Patch (S-09 through S-12)
+- **Target**: Python 3.15 Compatibility, Hyprland 0.57.2 IPC Schema & Lua Syntax Overhaul, Shortcut Restoration
+- **Files Modified in Live Shell & System**:
+  - `~/.config/quickshell/singletons/system/hypr_event_stream.py` (Created):
+    - Real-time zero-dependency Python 3.15 streaming bridge to Hyprland's `.socket2.sock`.
+    - Auto-reconnecting socket reader that outputs Hyprland workspace and window events with sub-millisecond latency.
+  - `~/.config/quickshell/singletons/system/HyprlandState.qml` (Created):
+    - Ground-truth state singleton registered in `qmldir`: `singleton HyprlandState 1.0 singletons/system/HyprlandState.qml`.
+    - Solved Hyprland 0.57.2 empty workspace names bug (`workspace.name = ""`) by maintaining authoritative `occupiedMap` from `hyprctl workspaces -j` and real-time active workspace tracking.
+    - Added strict Hyprland 0.57.2 Lua table dispatches for workspace switching (`hl.dsp.focus({ workspace = <id> })`), window focusing, and window closing.
+  - `~/.config/quickshell/qmldir`:
+    - Registered `HyprlandState` singleton.
+  - `~/.config/quickshell/bar/faces/workspaces/WorkspacesFace.qml`:
+    - Integrated `HyprlandState.isOccupied(index)` and `HyprlandState.activeIndex`.
+    - Fixed workspace pill numbering and empty workspace hiding under Hyprland 0.57.2.
+    - Switched workspace scroll wheel and click actions to `HyprlandState.focusWorkspace(index)`.
+  - `~/.config/quickshell/bar/faces/workspaces/NumbersFace.qml` & `PillsFace.qml`:
+    - Bound `shownIndices` and `targetStart` to `HyprlandState.occupiedRevision` for instantaneous reactive redraws.
+  - `~/.config/quickshell/singletons/system/WindowTracker.qml`:
+    - Overhauled `_collectHyprlandWindows()` to prioritize `HyprlandState.clients`. Windows on workspaces 2 through 10 now report their true workspace index instead of all collapsing into workspace 1.
+    - Updated `_focusHyprland` and `_closeHyprland` to route through `HyprlandState` Lua table dispatchers.
+  - `~/.config/quickshell/quickactions/actions/Dock.qml`:
+    - Replaced obsolete/missing call to `applauncher/app_fetcher.py` with direct bindings to `Config.rawSettings.dock.apps` + Quickshell's `DesktopEntries` model and launch logging via `launcher/app_rank.py`.
+  - `~/.config/quickshell/clipboard/Clipboard.qml`:
+    - Moved `Keys.onEscapePressed` inside `Item { id: container }`, permanently eliminating the Qt warning `Could not attach Keys property to: Clipboard... is not an Item`.
+  - `~/user_scripts/hypr/sync_wallpaper.sh`:
+    - Hardened wallpaper cache synchronization to populate `~/.cache/current_wallpaper`, `current_wallpaper.png`, and `current_wallpaper_<monitor>.png` for all active monitors, eliminating WallpaperBlur and lockscreen file read warnings.
+  - `~/.config/hypr/edit_here/source/keybinds.lua`:
+    - Safely re-merged smart dispatchers using `safe_config_merger.py --merge` to restore `SUPER + ESC` (Quickactions sidebar), `SUPER + V` (Clipboard), `ALT + SPACE` (Launcher), and `SUPER + SPACE` (Control Center) following the 2026-11-06 backup wipeout.
+  - Python 3.15 Environment:
+    - Installed Python 3.15 wheels for missing user libraries: `psutil`, `jeepney`, `requests`, `pyyaml`, `setproctitle`.
+    - Stopped and disabled runaway crashing service `dusky_quickpanal.service`.
+- **Files Modified in Guide Repo**:
+  - `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`: Added `S-09`, `S-10`, `S-11`, and `S-12`.
+  - `troubleshoot/00_MASTER_ISSUE_TRACKER.md`: Added `S-09`, `S-10`, `S-11`, and `S-12`.
+  - `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md`: Detailed diagnostics, root causes, architecture diagrams, and test commands for `S-09` through `S-12`.
+  - `05_CHANGELOG.md`: Added audit record.
+
+---
+
 ### [2026-10-31 10:45] Upstream Serpantinum 2.3.1 Merge & Updater Neutralization (S-07 & S-08)
 - **Target**: Upstream Serpantinum 2.3.1 Synchronization & Accidental Overwrite Defense
 - **Files Modified in Live Shell**:

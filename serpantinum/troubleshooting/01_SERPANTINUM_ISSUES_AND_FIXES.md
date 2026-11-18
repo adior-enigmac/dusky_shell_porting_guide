@@ -422,6 +422,138 @@ qs list --all
 
 ---
 
+## S-09: Hyprland 0.57.2 Empty Workspace Names & Lua Dispatch Syntax Overhaul
+
+* **Status:** `[FIXED]`
+* **Severity:** Critical (Core Navigation & Window Tracking Breakage)
+* **Affected Components:** `singletons/system/HyprlandState.qml`, `singletons/system/hypr_event_stream.py`, `WorkspacesFace.qml`, `NumbersFace.qml`, `PillsFace.qml`, `WindowTracker.qml`, `qmldir`
+* **Symptoms:**
+  - Bar workspace counter completely broke (only workspace 1 or active workspace displayed; other occupied workspaces vanished when `"hideEmptyWorkspaces": true`).
+  - Switching workspaces via scroll wheel or click failed or threw Lua syntax errors (`error: 3 [string "return hl.dispatch(workspace 1)"]:1: ')' expected near '1'`).
+  - Running app dot indicators in the dock failed to match windows on workspaces 2 through 10 (all windows were incorrectly attributed to workspace 1).
+  - Focusing windows by clicking running apps in the dock failed.
+
+### Root Cause Analysis
+1. **Hyprland 0.57.2 JSON Schema Breaking Change:**
+   On Hyprland 0.57.2 (released November 2026), the JSON representation of normal unnamed workspaces was changed:
+   - Prior to 0.57.2: `workspace.name` was populated with the string ID (e.g., `{"id": 2, "name": "2"}`).
+   - Hyprland 0.57.2: `workspace.name` is now empty string `""` by default (`{"address": "2", "id": 2, "type": "normal", "name": ""}`).
+   - Quickshell's internal C++ Hyprland plugin (`Quickshell.Hyprland`) keyed workspaces internally by `name`. Because `name` was `""` for all numbered workspaces, all windows were erroneously grouped into a single workspace (id 1). Workspaces 2..N reported `toplevels.values.length == 0`.
+2. **Hyprland 0.57.2 Strict Lua Dispatch Evaluation:**
+   Hyprland 0.57.2 evaluates all socket dispatch requests through its embedded Lua engine. Legacy legacy command strings like `dispatch workspace 1` or `dispatch focuswindow 0x...` cause Lua syntax errors. Hyprland now requires strict Lua table calls: `hl.dsp.focus({ workspace = <id> })` and `hl.dsp.focus({ window = "address:0x..." })`.
+
+### Solution Architecture: Dedicated `HyprlandState` Singleton
+To permanently insulate Serpantinum from upstream C++ plugin lag and Hyprland IPC shifts, a dedicated native bridge was built following the proven `MangoState` and `NiriState` architecture:
+1. **Real-Time Event Streamer (`singletons/system/hypr_event_stream.py`):**
+   - High-performance, zero-dependency Python script using standard library `socket`.
+   - Connects to `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock`.
+   - Streams event lines (`workspace>>`, `focusedmon>>`, `activewindowv2>>`, `openwindow>>`, `closewindow>>`) directly to stdout with auto-reconnect.
+2. **Hyprland State Singleton (`singletons/system/HyprlandState.qml`):**
+   - Registered in `qmldir`: `singleton HyprlandState 1.0 singletons/system/HyprlandState.qml`.
+   - Subscribes to `hypr_event_stream.py` via `Process` + `SplitParser`.
+   - Reacts instantly to `workspace>>ID` and `focusedmon>>MON,ID` by updating `activeWorkspaceId` and `activeIndex`.
+   - Debounces window lifecycle events (35ms) to refresh ground-truth `hyprctl workspaces -j` and `hyprctl clients -j`.
+   - Populates `occupiedMap` (`{ [wsIndex]: true }`) directly from workspaces with `windows > 0`.
+   - Provides strict Lua dispatches: `focusWorkspace(index)`, `focusWindow(addr)`, and `closeWindow(addr)`.
+3. **Workspace Faces Integration (`WorkspacesFace.qml`, `NumbersFace.qml`, `PillsFace.qml`):**
+   - `isOccupied(index)` queries `HyprlandState.isOccupied(index)`.
+   - `activeIndex` binds directly to `HyprlandState.activeIndex`.
+   - `focusWorkspace(index)` delegates to `HyprlandState.focusWorkspace(index)`.
+   - `shownIndices` and `targetStart` depend on `HyprlandState.occupiedRevision` for instantaneous reactive redraws.
+4. **Window Tracker Overhaul (`WindowTracker.qml`):**
+   - `_collectHyprlandWindows()` prioritizes `HyprlandState.clients`. Every window now carries its true `workspace` index (`c.workspace.id - 1`), `address`, `title`, and `focused` state (`c.focusHistoryID === 0`).
+   - `_focusHyprland(win)` delegates directly to `HyprlandState.focusWindow(win.nativeId)`.
+
+### Verification
+```bash
+# Verify hypr_event_stream is running under Python:
+pgrep -f "hypr_event_stream.py"
+# Expected: Returns active process PID.
+
+# Test Lua dispatch over Hyprland socket:
+python3 -c "import os, socket; s=socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); s.connect(f'{os.environ[\"XDG_RUNTIME_DIR\"]}/hypr/{os.environ[\"HYPRLAND_INSTANCE_SIGNATURE\"]}/.socket.sock'); s.sendall(b'dispatch hl.dsp.focus({ workspace = 1 })'); print(s.recv(1024))"
+# Expected: b'ok'
+```
+
+---
+
+## S-10: Python 3.15 Early Upgrade Compatibility & C-Extension Wheel Provisioning
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Crash Loop & Missing Distro Site-Packages)
+* **Affected Components:** `/usr/local/bin/python3`, `focus_daemon.py`, `idle_helper.py`, `dusky_shell_switcher.py`, `dusky_quickpanal.service`
+* **Symptoms:**
+  - Upgrading to Python 3.15 (`/usr/local/bin/python3` -> 3.15.2) caused system site-packages located in `/usr/lib/python3.14/site-packages` to become invisible to user scripts.
+  - `idle_helper.py` failed with `ModuleNotFoundError: No module named 'jeepney'`.
+  - Scripts relying on process inspection failed with `ModuleNotFoundError: No module named 'psutil'`.
+  - A runaway orphaned systemd user unit `dusky_quickpanal.service` was stuck in an infinite restart loop (2,100+ restart attempts) because `/home/ubaid/user_scripts/dusky_system/quickpanal/dusky_quickpanal.py` did not exist.
+
+### Root Cause Analysis
+Arch Linux system packages install Python C-extensions and modules into `/usr/lib/python3.14/site-packages`. When the user compiles or installs a bleeding-edge Python version to `/usr/local/bin/python3` that becomes the default `python3` in `$PATH`, standard distro libraries (`psutil`, `jeepney`, `requests`, `pyyaml`, `setproctitle`) must be provisioned in the Python 3.15 site-packages environment.
+
+### Solution
+1. **Killed and Disabled Runaway Service:**
+   ```bash
+   systemctl --user stop dusky_quickpanal.service
+   systemctl --user disable dusky_quickpanal.service
+   ```
+2. **Provisioned Python 3.15 Dependencies:**
+   Built and installed user wheels for Python 3.15 via pip:
+   ```bash
+   /usr/local/bin/python3 -m pip install --user psutil jeepney requests pyyaml setproctitle
+   ```
+3. **Hardened Serpantinum Python Scripts:**
+   - Verified that `focus_daemon.py`, `get_stats.py`, `clip_fetcher.py`, and `app_rank.py` use only Python standard library modules (`os`, `sys`, `socket`, `sqlite3`, `json`, `time`, `re`, `fcntl`).
+   - Verified all Serpantinum helper daemons launch cleanly without warnings under Python 3.15.
+
+---
+
+## S-11: Multi-Shell Hyprland Keybindings Restoration & `SUPER + ESC` Fix
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Shortcut Breakage)
+* **Affected Components:** `~/.config/hypr/edit_here/source/keybinds.lua`, `smart_sidebar.sh`, `safe_config_merger.py`
+* **Symptoms:**
+  - Pressing `SUPER + ESC` did nothing or un-fullscreened windows instead of opening the Serpantinum Quickactions sidebar.
+  - `SUPER + V` (Clipboard), `ALT + SPACE` (Launcher), and `SUPER + SPACE` (Control Center) bypassed the shell-aware smart scripts and launched Dusky native fallbacks.
+
+### Root Cause Analysis
+During a system update on 2026-11-06, a Hyprland configuration backup was created (`hyprland-057-backup-20261106-131624-675155`), which restored stock Dusky keybindings in `~/.config/hypr/source/keybinds.lua` and omitted the multi-shell smart dispatchers in `~/.config/hypr/edit_here/source/keybinds.lua`. Specifically, line 729 bound `SUPER + Escape` to `hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" })`.
+
+### Solution
+1. **Automated Safe Merger Execution:**
+   Executed `safe_config_merger.py --merge` to atomically inject the template snippet (`hyprland_keybinds_snippet.lua`) into the user overlay file `~/.config/hypr/edit_here/source/keybinds.lua`.
+2. **Keybinding Unbinding Safety:**
+   The snippet explicitly calls `pcall(hl.unbind, "SUPER + ESCAPE")` and `pcall(hl.unbind, "SUPER, ESCAPE")` before binding `smart_sidebar.sh` with `submap_universal = true`, `allow_input_capture = true`, and `dont_inhibit = true`.
+3. **Config Reload:**
+   Reloaded Hyprland configuration via `hyprctl reload`. Verified via `hyprctl binds -j` that `SUPER + ESCAPE` is mapped to `arg: 108` (`smart_sidebar.sh`).
+
+---
+
+## S-12: Dock Obsolete Script Call, Clipboard Keys Warning & Wallpaper Cache Sync
+
+* **Status:** `[FIXED]`
+* **Severity:** Medium (Warning Cleanups & Visual Reliability)
+* **Affected Components:** `quickactions/actions/Dock.qml`, `Clipboard.qml`, `~/user_scripts/hypr/sync_wallpaper.sh`
+* **Symptoms:**
+  - `quickactions/actions/Dock.qml` attempted to execute `python3 ~/.config/quickshell/applauncher/app_fetcher.py`, which did not exist (generating silent process exit warnings).
+  - Quickshell logged `WARN: Could not attach Keys property to: Clipboard... is not an Item` on every startup.
+  - `WallpaperBlur.qml` and `LockBackdrop.qml` logged missing file warnings for `~/.cache/serpantinum/wallpaper/current_wallpaper_eDP-1.png`.
+
+### Solution
+1. **Quickactions Dock App Binding (`quickactions/actions/Dock.qml`):**
+   Replaced the obsolete `app_fetcher.py` process call with direct bindings to `Config.rawSettings.dock.apps` and Quickshell's built-in `DesktopEntries` model. Added application launch logging through `launcher/app_rank.py`.
+2. **Clipboard Keys Property Placement (`Clipboard.qml`):**
+   Moved `Keys.onEscapePressed` from the root `PanelWindow` (which is not a QQuickItem) into the inner `Item { id: container }` with `focus: clipboardWindow.isVisible`. Eliminates the QML attachment warning.
+3. **Wallpaper Cache Synchronization (`~/user_scripts/hypr/sync_wallpaper.sh`):**
+   Updated `sync_wallpaper.sh` to copy the synchronized wallpaper to:
+   - `~/.cache/current_wallpaper`
+   - `~/.cache/serpantinum/wallpaper/current_wallpaper.png`
+   - `~/.cache/serpantinum/wallpaper/current_wallpaper_<monitor>.png` for every active monitor returned by `hyprctl monitors -j`.
+   Touched `~/.cache/serpantinum/wallpaper/history.txt` to eliminate FileView warning.
+
+---
+
 ## Diagnostic Guide for AI Agents
 
 When working with Serpantinum:
