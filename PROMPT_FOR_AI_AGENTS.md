@@ -62,6 +62,20 @@ Compare my local files against the troubleshooting guides and ensure EVERY fix i
   - In `Floating.qml`: add 400ms edge handoff timer to prevent sidebar unmap jitter.
   - In `NetworkPopup.qml` & `node_beams_clipped.frag`: 16-beam Bluetooth capacity compiled via `qsb`.
   - In `SideMusicPopout.qml`: clean `GlassFillets` + `flatCorners`.
+- **Hyprland 0.57.2 Workspace Counter & Lua Dispatches (`S-09`)**:
+  - In Hyprland 0.57.2, unnamed workspaces return `name: ""` (empty string), causing Quickshell C++ bindings to lump all windows into workspace 1 and break `"hideEmptyWorkspaces": true`.
+  - Deploy `singletons/system/hypr_event_stream.py` (real-time `.socket2.sock` listener) and `singletons/system/HyprlandState.qml` (registered in `qmldir`).
+  - Route `WorkspacesFace.qml`, `NumbersFace.qml`, `PillsFace.qml`, and `WindowTracker.qml` through `HyprlandState` for true workspace occupancy and window tracking.
+  - Use strict Lua dispatches: `hl.dsp.focus({ workspace = <id> })` and `hl.dsp.focus({ window = "address:0x..." })` to avoid syntax errors on Hyprland 0.57.2+.
+- **Python 3.15 Early Upgrade Compatibility (`S-10`)**:
+  - If user is running Python 3.15+, verify `/usr/local/bin/python3` has necessary wheels (`pip install --user psutil jeepney requests pyyaml setproctitle`).
+  - Disable any obsolete crash-looping systemd services (e.g. `systemctl --user disable --now dusky_quickpanal.service`).
+- **Hyprland Keybindings Restoration (`S-11`)**:
+  - Merge `bundle/templates/hyprland_keybinds_snippet.lua` into `~/.config/hypr/edit_here/source/keybinds.lua` using `safe_config_merger.py --merge` to ensure `SUPER+ESCAPE` (`smart_sidebar.sh`), `SUPER+V` (`smart_clipboard.sh`), `ALT+SPACE` (`smart_launcher.sh`), and `SUPER+SPACE` (`smart_control_center.sh`) are active.
+- **Dock & Clipboard Cleanup (`S-12`)**:
+  - In `quickactions/actions/Dock.qml`: bind directly to `Config.rawSettings.dock.apps` + `DesktopEntries` (replace obsolete call to `applauncher/app_fetcher.py`).
+  - In `Clipboard.qml`: move `Keys.onEscapePressed` inside `Item { id: container }` to eliminate `Keys property is not an Item` warning.
+  - In `sync_wallpaper.sh`: ensure `~/.cache/current_wallpaper` and `~/.cache/serpantinum/wallpaper/current_wallpaper_<mon>.png` are populated.
 - **iNiR Launcher & Fonts (`I-01`, `I-02`, `I-03`)**:
   - In `scripts/inir`: `apply_niri_app_environment` must end with `return 0`.
   - In `~/.local/share/fonts/MaterialSymbols/`: TTF fonts must be installed.
