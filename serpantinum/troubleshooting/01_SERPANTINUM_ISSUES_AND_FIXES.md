@@ -554,6 +554,88 @@ During a system update on 2026-11-06, a Hyprland configuration backup was create
 
 ---
 
+## S-13: Dock Smart Autohide Failing on Hyprland 0.57.2
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Window Obscuration / Smart Autohide Inoperative)
+* **Affected Components:** `~/.config/quickshell/dock/DockWindowState.qml`, `~/.config/quickshell/singletons/system/HyprlandState.qml`, `~/.config/quickshell/dock/DockWindow.qml`
+* **Symptoms:**
+  - In `~/.config/serpantinum/settings.json`, `"dock": { "autohide": false, "smartAutohide": true, "exclusive": false }`.
+  - When applications or terminal windows were opened on the active workspace, the dock remained permanently rendered over the application windows instead of sliding down into the bottom margin.
+  - Hovering the edge or leaving the edge did not trigger hiding because `effectiveAutohide` was stuck at `false`.
+  - The dock only hid if manual `autohide: true` was forced in settings, breaking the smart autohide UX (where the dock stays visible on clean desktops but hides when windows are present).
+
+### Root Cause Analysis
+In `dock/DockWindowState.qml`, the dock autohide state machine is governed by:
+```qml
+readonly property bool effectiveAutohide: smartAutohide ? isWorkspaceBusy : autohide
+```
+And `isWorkspaceBusy` was queried directly against Quickshell's internal C++ Hyprland model:
+```qml
+readonly property bool isWorkspaceBusy: {
+    var ws = Hyprland.focusedWorkspace;
+    return (ws && ws.toplevels) ? ws.toplevels.values.length > 0 : false;
+}
+```
+In Hyprland 0.57.2:
+1. Unnamed workspaces report `name: ""` (empty string). Quickshell 0.3.2 C++ plugin fails to map client toplevels to unnamed workspaces, causing `ws.toplevels.values.length` to evaluate to `0` across all workspaces.
+2. `DockWindowState.qml` had no reactive connection to `HyprlandState` or IPC event streams.
+3. Because `isWorkspaceBusy` always returned `false`, `effectiveAutohide` evaluated to `false`.
+4. In `dock/DockWindow.qml`, `isRevealed` returns `true` whenever `!effectiveAutohide`, locking the dock permanently visible on top of applications.
+
+### Solution
+1. **Hyprland Fullscreen Tracking in `HyprlandState.qml`:**
+   Added `property bool hasFullscreen: false`. Captured `fullscreen>>` event notifications from `hypr_event_stream.py` and polled `d.hasfullscreen` in `activeWsPoller`.
+2. **DockWindowState Integration with HyprlandState (`dock/DockWindowState.qml`):**
+   - Bound `activeIndex` to `HyprlandState.activeIndex`:
+     ```qml
+     property int activeIndex: HyprlandState.activeIndex >= 0 ? HyprlandState.activeIndex : (isHyprland && Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id - 1 : ...)
+     ```
+   - Connected `HyprlandState` events directly to `configRevision`:
+     ```qml
+     Connections {
+         target: HyprlandState
+         function onActiveWorkspaceChanged() { configRevision++; }
+         function onWorkspacesUpdated() { configRevision++; }
+         function onClientsUpdated() { configRevision++; }
+     }
+     ```
+   - Rewrote `isWorkspaceBusy` to leverage ground-truth `HyprlandState.isOccupied(activeIndex)`:
+     ```qml
+     readonly property bool isWorkspaceBusy: {
+         var _occ = HyprlandState.occupiedRevision;
+         var _cls = HyprlandState.clientsRevision;
+         var _rev = configRevision;
+         if (isHyprland && activeIndex >= 0) {
+             return HyprlandState.isOccupied(activeIndex);
+         }
+         ...
+     }
+     ```
+   - Bound `isHyprlandFullscreen` to `isHyprland && HyprlandState.hasFullscreen`.
+   - Maintained `property bool isHyprland` as a mutable property so `DockWindow.qml` line 247 can assign to it without triggering `TypeError: Cannot assign to read-only property`.
+
+### Verification
+```bash
+# 1. Verify smart autohide setting:
+jq -e '.dock.smartAutohide == true' ~/.config/serpantinum/settings.json
+# Expected: Returns 0.
+
+# 2. Open an application on the active workspace:
+# Expected: Dock automatically slides down off-screen into bottom margin.
+
+# 3. Move cursor to bottom screen edge:
+# Expected: Dock smoothly animates upward into view.
+
+# 4. Move cursor away from bottom edge:
+# Expected: Dock counts down 1s grace period, then slides down off-screen.
+
+# 5. Switch to an empty workspace (0 open windows):
+# Expected: Dock remains visible and anchored at the bottom of the clean desktop.
+```
+
+---
+
 ## Diagnostic Guide for AI Agents
 
 When working with Serpantinum:

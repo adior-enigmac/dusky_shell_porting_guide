@@ -82,6 +82,7 @@ kill_serpantinum_all() {
     pkill -9 -f "quickshell.*[sS]hell\.qml" 2>/dev/null || true
     pkill -9 -f "qs.*[sS]hell\.qml" 2>/dev/null || true
     pkill -9 -f "serpantinumd" 2>/dev/null || true
+    pkill -9 -f "hypr_event_stream.py" 2>/dev/null || true
     pkill -9 -f "focus_daemon.py" 2>/dev/null || true
     pkill -9 -f "cava.*quickshell" 2>/dev/null || true
     pkill -9 -f "sys_fetcher.sh" 2>/dev/null || true

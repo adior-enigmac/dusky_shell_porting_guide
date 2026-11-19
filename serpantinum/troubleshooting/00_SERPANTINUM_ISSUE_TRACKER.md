@@ -27,6 +27,7 @@ This document maintains an active record of all tracked bugs, quirks, and regres
 | **S-10** | High | Python 3.15 Runtime | Serpantinum helper daemons fail when invoked under Python 3.15 due to missing site-packages (`psutil`, `jeepney`, `requests`, `pyyaml`, `setproctitle`) | `[FIXED]` | Installed Python 3.15 wheels for missing libraries; hardened scripts to run under both system 3.14 and `/usr/local` 3.15 | [Diagnostic S-10](01_SERPANTINUM_ISSUES_AND_FIXES.md#s-10-python-315-early-upgrade-compatibility--c-extension-wheel-provisioning) |
 | **S-11** | High | Keybinds / Hyprland | `SUPER + ESC` (Quickactions sidebar), `SUPER + V` (Clipboard), and shell shortcuts lost after Hyprland backup/update | `[FIXED]` | Safely re-merged smart dispatchers snippet into `~/.config/hypr/edit_here/source/keybinds.lua` using `safe_config_merger.py` | [Diagnostic S-11](01_SERPANTINUM_ISSUES_AND_FIXES.md#s-11-multi-shell-hyprland-keybindings-restoration--super--esc-fix) |
 | **S-12** | Medium | Dock / QML Warnings | Quickactions dock calls non-existent `app_fetcher.py`; `Clipboard.qml` generates `Keys property is not an Item` warning; missing wallpaper blur caches | `[FIXED]` | Rewrote `quickactions/actions/Dock.qml` to bind directly to `Config.dock.apps` + `DesktopEntries`; moved `Keys.onEscapePressed` inside `container`; updated `sync_wallpaper.sh` cache sync | [Diagnostic S-12](01_SERPANTINUM_ISSUES_AND_FIXES.md#s-12-dock-obsolete-script-call-clipboard-keys-warning--wallpaper-cache-sync) |
+| **S-13** | High | Dock / Smart Autohide | Dock permanently visible over open windows despite `"smartAutohide": true` on Hyprland 0.57.2 | `[FIXED]` | Routed `DockWindowState.qml` through `HyprlandState.isOccupied(activeIndex)` & `HyprlandState.hasFullscreen`; added reactive listeners | [Diagnostic S-13](01_SERPANTINUM_ISSUES_AND_FIXES.md#s-13-dock-smart-autohide-failing-on-hyprland-0572) |
 
 ---
 
@@ -51,6 +52,10 @@ pgrep -f "quickshell.*[sS]hell\.qml"
 # 4. Test S-06: Supervision daemon status
 pgrep -f "serpantinumd"
 # Expected: Returns active supervisor PID.
+
+# 5. Test S-13: Dock smart autohide configuration
+jq -e '.dock.smartAutohide == true' ~/.config/serpantinum/settings.json
+# Expected: Returns exit code 0.
 ```
 
 ---

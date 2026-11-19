@@ -4,6 +4,34 @@ This document records all modifications made to establish the standalone Dusky L
 
 ---
 
+### [2026-11-19 09:00] Dock Smart Autohide Restoration on Hyprland 0.57.2 (S-13)
+- **Target**: Serpantinum Dock Smart Autohide & Hyprland 0.57.2 Toplevel Mapping Fix
+- **Files Modified in Live Shell & System**:
+  - `~/.config/quickshell/singletons/system/HyprlandState.qml`:
+    - Added `property bool hasFullscreen: false` property.
+    - Added real-time event parsing for `fullscreen>>` lines from `hypr_event_stream.py`.
+    - Polled `d.hasfullscreen` in `activeWsPoller` (`hyprctl activeworkspace -j`).
+  - `~/.config/quickshell/dock/DockWindowState.qml`:
+    - Bound `activeIndex` to `HyprlandState.activeIndex`.
+    - Added reactive `Connections` to `HyprlandState` (`onActiveWorkspaceChanged`, `onWorkspacesUpdated`, `onClientsUpdated`).
+    - Replaced Quickshell C++ `ws.toplevels.values.length` with `HyprlandState.isOccupied(activeIndex)`.
+    - Bound `isHyprlandFullscreen` to `isHyprland && HyprlandState.hasFullscreen`.
+    - Retained `property bool isHyprland` as a mutable property to fix `TypeError: Cannot assign to read-only property` from `DockWindow.qml:247`.
+  - `~/.config/quickshell/singletons/system/hypr_event_stream.py`:
+    - Added Linux parent death signal (`PR_SET_PDEATHSIG` / `SIGTERM`) and parent-PID check (`os.getppid() == 1`) to eliminate orphaned event streamer processes when Quickshell restarts.
+  - `~/user_scripts/hypr/dusky_shell_switch.sh`:
+    - Added `pkill -9 -f "hypr_event_stream.py"` to `kill_serpantinum_all`.
+- **Files Modified in Guide Repo**:
+  - `bundle/scripts/dusky_shell_switch.sh`: Synced `hypr_event_stream.py` process cleanup.
+  - `bundle/scripts/sync_wallpaper.sh`: Synced multi-monitor wallpaper cache population.
+  - `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`: Added `S-13` and verification test.
+  - `troubleshoot/00_MASTER_ISSUE_TRACKER.md`: Added `S-13`.
+  - `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md`: Detailed diagnostic, root cause, code diff, and verification matrix for `S-13`.
+  - `05_CHANGELOG.md`: Added audit record.
+  - `PROMPT_FOR_AI_AGENTS.md`: Added `S-13` smart autohide repair instructions.
+
+---
+
 ### [2026-11-18 22:15] Python 3.15 & Hyprland 0.57.2 Serpantinum Overhaul & Resiliency Patch (S-09 through S-12)
 - **Target**: Python 3.15 Compatibility, Hyprland 0.57.2 IPC Schema & Lua Syntax Overhaul, Shortcut Restoration
 - **Files Modified in Live Shell & System**:

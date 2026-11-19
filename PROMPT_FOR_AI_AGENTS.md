@@ -76,6 +76,14 @@ Compare my local files against the troubleshooting guides and ensure EVERY fix i
   - In `quickactions/actions/Dock.qml`: bind directly to `Config.rawSettings.dock.apps` + `DesktopEntries` (replace obsolete call to `applauncher/app_fetcher.py`).
   - In `Clipboard.qml`: move `Keys.onEscapePressed` inside `Item { id: container }` to eliminate `Keys property is not an Item` warning.
   - In `sync_wallpaper.sh`: ensure `~/.cache/current_wallpaper` and `~/.cache/serpantinum/wallpaper/current_wallpaper_<mon>.png` are populated.
+- **Serpantinum Dock Smart Autohide on Hyprland 0.57.2 (`S-13`)**:
+  - In `dock/DockWindowState.qml`:
+    - Bind `activeIndex` to `HyprlandState.activeIndex`.
+    - Connect `HyprlandState` events (`onActiveWorkspaceChanged`, `onWorkspacesUpdated`, `onClientsUpdated`) to bump `configRevision`.
+    - In `isWorkspaceBusy`: replace Quickshell C++ `ws.toplevels.values.length` with `HyprlandState.isOccupied(activeIndex)` (Hyprland 0.57.2 empty workspace names prevent C++ toplevel binding).
+    - Bind `isHyprlandFullscreen` to `HyprlandState.hasFullscreen`.
+    - Keep `property bool isHyprland` mutable so `DockWindow.qml:247` doesn't crash with `TypeError: Cannot assign to read-only property`.
+  - In `singletons/system/HyprlandState.qml`: add `hasFullscreen` property and handle `fullscreen>>` IPC lines and `d.hasfullscreen` in active workspace polling.
 - **iNiR Launcher & Fonts (`I-01`, `I-02`, `I-03`)**:
   - In `scripts/inir`: `apply_niri_app_environment` must end with `return 0`.
   - In `~/.local/share/fonts/MaterialSymbols/`: TTF fonts must be installed.
