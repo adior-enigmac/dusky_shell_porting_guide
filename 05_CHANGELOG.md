@@ -4,6 +4,25 @@ This document records all modifications made to establish the standalone Dusky L
 
 ---
 
+### [2026-11-24 19:10] OSD Sound Chime & Notification Spam Suppression (S-14)
+- **Target**: Redundant Notification Popups, Alert Sound Dings (`Sine.wav`), and History Clutter during Volume/Brightness Adjustments
+- **Files Modified in Live Shell & System**:
+  - `~/user_scripts/mako_osd/osd_router/osd_router.sh`:
+    - Added `is_quickshell_shell()` helper checking `${XDG_STATE_HOME:-$HOME/.local/state}/dusky/active_shell` and Quickshell process signatures.
+    - Suppressed `notify()` and `publish_state()` execution when Quickshell (`serpantinum` or `inir`) is running. Hardware changes still apply instantly via `wpctl` and `/sys/class/backlight`, while avoiding redundant D-Bus `notify-send` dispatches.
+  - `~/.config/quickshell/notifications/NotificationManager.qml`:
+    - Added ingress filtering in `NotificationServer.onNotification` to immediately dismiss and discard synthetic OSD notifications (`rawAppName === "osd" || rawAppName === "sys-osd"` or summaries starting with `volume:`, `brightness:`, `kbd brightness:`, `audio muted`).
+    - Eliminates popup notification cards, notification chime sound playback (`Sine.wav`), and notification history spam when volume or brightness is adjusted.
+- **Files Modified in Guide Repo**:
+  - `bundle/scripts/osd_router.sh` (Created/Updated): Bundled shell-aware OSD router.
+  - `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`: Added `S-14` and regression test command.
+  - `troubleshoot/00_MASTER_ISSUE_TRACKER.md`: Added `S-14`.
+  - `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md`: Detailed diagnostic, root cause, code diff, and verification matrix for `S-14`.
+  - `05_CHANGELOG.md`: Added audit record.
+  - `PROMPT_FOR_AI_AGENTS.md`: Added `S-14` instructions.
+
+---
+
 ### [2026-11-19 09:00] Dock Smart Autohide Restoration on Hyprland 0.57.2 (S-13)
 - **Target**: Serpantinum Dock Smart Autohide & Hyprland 0.57.2 Toplevel Mapping Fix
 - **Files Modified in Live Shell & System**:

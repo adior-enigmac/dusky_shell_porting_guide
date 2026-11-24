@@ -84,6 +84,9 @@ Compare my local files against the troubleshooting guides and ensure EVERY fix i
     - Bind `isHyprlandFullscreen` to `HyprlandState.hasFullscreen`.
     - Keep `property bool isHyprland` mutable so `DockWindow.qml:247` doesn't crash with `TypeError: Cannot assign to read-only property`.
   - In `singletons/system/HyprlandState.qml`: add `hasFullscreen` property and handle `fullscreen>>` IPC lines and `d.hasfullscreen` in active workspace polling.
+- **OSD Notification Sound & Popup Spam Suppression (`S-14`)**:
+  - In `~/user_scripts/mako_osd/osd_router/osd_router.sh`: add `is_quickshell_shell()` check to `notify()` and `publish_state()` to suppress `notify-send` when Serpantinum or iNiR is running (Quickshell observes PipeWire and backlight directly).
+  - In `~/.config/quickshell/notifications/NotificationManager.qml`: add an ingress filter in `NotificationServer.onNotification` to immediately dismiss and drop synthetic OSD notifications (`appName === "osd"`, `"sys-osd"`, or summary starting with `volume:`, `brightness:`, `kbd brightness:`). Prevents repetitive alert chimes (`Sine.wav`), stacked popup bubbles, and notification history flooding on media key presses.
 - **iNiR Launcher & Fonts (`I-01`, `I-02`, `I-03`)**:
   - In `scripts/inir`: `apply_niri_app_environment` must end with `return 0`.
   - In `~/.local/share/fonts/MaterialSymbols/`: TTF fonts must be installed.

@@ -636,6 +636,82 @@ jq -e '.dock.smartAutohide == true' ~/.config/serpantinum/settings.json
 
 ---
 
+## S-14: Volume and Brightness Keys Triggering Redundant Notifications and Sound Effects
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Auditory & Visual Pollution)
+* **Affected Components:** `~/user_scripts/mako_osd/osd_router/osd_router.sh`, `~/.config/quickshell/notifications/NotificationManager.qml`, `~/.config/quickshell/popouts/Osd.qml`
+* **Symptoms:**
+  - Pressing hardware volume (`XF86AudioRaiseVolume`, `XF86AudioLowerVolume`), mute, or brightness keys (`XF86MonBrightnessUp`, `XF86MonBrightnessDown`) adjusted the value by 5%, but simultaneously triggered:
+    1. A loud notification alert chime (`Sine.wav`) on every single keypress.
+    2. A desktop notification card popping up at the top center of the screen on every click.
+    3. Multiple notification cards stacking up if keys were pressed rapidly.
+    4. Rapid flooding of the notification history in the Quickactions sidebar with redundant "Volume: 50%", "Volume: 55%", etc. entries.
+  - Serpantinum's dedicated native OSD widget (`popouts/Osd.qml`) was already active and displayed at the same time, resulting in two conflicting visual indicators.
+
+### Root Cause Analysis
+1. In `~/.config/hypr/source/keybinds.lua`, hardware media keys execute `~/user_scripts/mako_osd/osd_router/osd_router.sh --vol-up 5` (or `--bright-up 5`).
+2. `osd_router.sh` updates the PipeWire sink volume or display backlight, and then calls `publish_state()` -> `ui_worker()` -> `notify-send -a OSD -h string:x-canonical-private-synchronous:sys-osd ...`.
+3. In Dusky Native (Waybar + Mako), Mako renders this `notify-send` call as the desktop OSD because Waybar lacks an internal OSD daemon.
+4. In Serpantinum, Quickshell takes ownership of `org.freedesktop.Notifications` and simultaneously runs `OsdController.qml` (which observes PipeWire volume and backlight inotify changes natively, displaying `popouts/Osd.qml`).
+5. When `osd_router.sh` dispatched `notify-send -a OSD`, Quickshell's `NotificationServer` received it as a standard desktop notification:
+   - `NotificationManager.qml` inserted it into `popupsModel` and `historyModel`.
+   - `Notification.qml` evaluated `playPopupSound()`, playing `Sine.wav` on every click.
+   - Popups stacked on top of each other.
+
+### Solution
+1. **Shell-Aware Notification Suppression in `osd_router.sh` (`~/user_scripts/mako_osd/osd_router/osd_router.sh`):**
+   Added an active shell check function `is_quickshell_shell()`:
+   ```bash
+   is_quickshell_shell() {
+       local active_shell_file="${XDG_STATE_HOME:-$HOME/.local/state}/dusky/active_shell"
+       if [[ -f "$active_shell_file" ]]; then
+           local active_shell
+           active_shell=$(< "$active_shell_file")
+           active_shell=$(printf '%s' "$active_shell" | tr -d '[:space:]')
+           if [[ "$active_shell" == "serpantinum" || "$active_shell" == "inir" ]]; then
+               return 0
+           fi
+       fi
+       if pgrep -f "quickshell.*[sS]hell\.qml" >/dev/null 2>&1; then
+           return 0
+       fi
+       return 1
+   }
+   ```
+   Both `notify()` and `publish_state()` immediately return `0` when Quickshell is active. Hardware adjustments still execute instantly, but the unnecessary D-Bus `notify-send` invocation is skipped.
+2. **Ingress Filtering in `NotificationManager.qml` (`~/.config/quickshell/notifications/NotificationManager.qml`):**
+   Added an ingress guard in `NotificationServer.onNotification`:
+   ```qml
+   let rawAppName = (n.appName || "").trim().toLowerCase();
+   let summaryRaw = (n.summary || "").trim().toLowerCase();
+   let rawEntry = (n.desktopEntry || "").trim().toLowerCase();
+   if (rawAppName === "osd" || rawAppName === "sys-osd" || rawEntry === "osd" ||
+       summaryRaw.startsWith("volume:") || summaryRaw.startsWith("brightness:") ||
+       summaryRaw.startsWith("audio muted") || summaryRaw.startsWith("kbd brightness:")) {
+       if (typeof n.dismiss === "function") n.dismiss();
+       return;
+   }
+   ```
+   Ensures that any external script or background task attempting to send synthetic OSD notifications will not generate popups, sounds, or history clutter.
+
+### Verification
+```bash
+# 1. Press Volume Up/Down:
+~/user_scripts/mako_osd/osd_router/osd_router.sh --vol-up 5
+# Expected: Serpantinum native OSD pill appears smoothly; no notification popup appears; no Sine.wav sound plays.
+
+# 2. Test synthetic OSD notification suppression:
+notify-send -a OSD "Volume: 50%" && sleep 0.2 && hyprctl layers | grep qs-popups
+# Expected: Exit code 1 (no qs-popups layer surface).
+
+# 3. Test genuine application notification:
+notify-send -a "Discord" "New Message" "Hello world" && sleep 0.2 && hyprctl layers | grep qs-popups
+# Expected: Exit code 0 (notification popup displays normally).
+```
+
+---
+
 ## Diagnostic Guide for AI Agents
 
 When working with Serpantinum:

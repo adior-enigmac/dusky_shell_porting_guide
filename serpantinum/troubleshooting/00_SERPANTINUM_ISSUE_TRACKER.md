@@ -28,6 +28,7 @@ This document maintains an active record of all tracked bugs, quirks, and regres
 | **S-11** | High | Keybinds / Hyprland | `SUPER + ESC` (Quickactions sidebar), `SUPER + V` (Clipboard), and shell shortcuts lost after Hyprland backup/update | `[FIXED]` | Safely re-merged smart dispatchers snippet into `~/.config/hypr/edit_here/source/keybinds.lua` using `safe_config_merger.py` | [Diagnostic S-11](01_SERPANTINUM_ISSUES_AND_FIXES.md#s-11-multi-shell-hyprland-keybindings-restoration--super--esc-fix) |
 | **S-12** | Medium | Dock / QML Warnings | Quickactions dock calls non-existent `app_fetcher.py`; `Clipboard.qml` generates `Keys property is not an Item` warning; missing wallpaper blur caches | `[FIXED]` | Rewrote `quickactions/actions/Dock.qml` to bind directly to `Config.dock.apps` + `DesktopEntries`; moved `Keys.onEscapePressed` inside `container`; updated `sync_wallpaper.sh` cache sync | [Diagnostic S-12](01_SERPANTINUM_ISSUES_AND_FIXES.md#s-12-dock-obsolete-script-call-clipboard-keys-warning--wallpaper-cache-sync) |
 | **S-13** | High | Dock / Smart Autohide | Dock permanently visible over open windows despite `"smartAutohide": true` on Hyprland 0.57.2 | `[FIXED]` | Routed `DockWindowState.qml` through `HyprlandState.isOccupied(activeIndex)` & `HyprlandState.hasFullscreen`; added reactive listeners | [Diagnostic S-13](01_SERPANTINUM_ISSUES_AND_FIXES.md#s-13-dock-smart-autohide-failing-on-hyprland-0572) |
+| **S-14** | High | OSD / Audio & Brightness Notifications | Volume and brightness keys spawn notification popups, play alert chimes (`Sine.wav`), and flood notification history on every click | `[FIXED]` | Suppressed desktop notification dispatch in `osd_router.sh` when Quickshell is active; filtered synthetic OSD notifications in `NotificationManager.qml` | [Diagnostic S-14](01_SERPANTINUM_ISSUES_AND_FIXES.md#s-14-volume-and-brightness-keys-triggering-redundant-notifications-and-sound-effects) |
 
 ---
 
@@ -56,6 +57,10 @@ pgrep -f "serpantinumd"
 # 5. Test S-13: Dock smart autohide configuration
 jq -e '.dock.smartAutohide == true' ~/.config/serpantinum/settings.json
 # Expected: Returns exit code 0.
+
+# 6. Test S-14: OSD notification suppression
+notify-send -a OSD "Volume: 50%" && sleep 0.2 && hyprctl layers | grep qs-popups
+# Expected: Returns exit code 1 (qs-popups does NOT appear).
 ```
 
 ---
