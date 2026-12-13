@@ -8,9 +8,6 @@ case "$ACTIVE_SHELL" in
     inir*)
         exec inir clipboard toggle
         ;;
-    skwd-mini)
-        exec "$HOME/.local/bin/skwd-launcher-mini" --toggle
-        ;;
     *)
         STATE_FILE="$HOME/.config/dusky/settings/clipboard_state"
         USE_TERMINAL=1
