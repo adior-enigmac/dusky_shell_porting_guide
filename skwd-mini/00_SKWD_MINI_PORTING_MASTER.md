@@ -100,6 +100,9 @@ Because original `skwd-mini` source files are not stored in this repo, apply the
 4. **Notification Toast Matugen Palette Fallback (`bar/src/popup/mod.rs`):**
    - `skwd-mini-notify` spawns `skwd-mini --popup notifications --toast` without `--config`, causing `Config::load(None)` to load an empty JSON object and fall back to the built-in purple palette (`#c6a8ef`) instead of `~/.cache/skwd/colors.json`.
    - **Patch:** In `bar/src/popup/mod.rs`, fall back to `skwd_mini_kit::settings::present_default()` when `options.path` and `options.fixture` are `None` so `--toast` loads `~/.config/skwd-mini/settings.json` and `theme.palette_file`.
+5. **Settings Bar Category Mouse Motion Lag (`settings/src/host.rs`):**
+   - `settings/src/host.rs` hardcoded `matches!(self.settings.section, 1 | 2)` in `PointerEventKind::Motion` (matching section `1`, which is `BAR`, instead of `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION` = `2 | 3`). This forced `self.specialized.pointer_motion()` and full-window redraws (`self.dirty = true`) on every mouse movement in the Bar category.
+   - **Patch:** Replace `1 | 2` with `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION`.
 
 ---
 

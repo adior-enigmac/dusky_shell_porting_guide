@@ -23,6 +23,7 @@ This document records all modifications made to establish the standalone Dusky L
     - `bar/src/model.rs`: Switched bar clock to 12-hour `AM`/`PM` format.
     - `kit/src/wayland.rs` + `bar`, `bar/popup`, `launcher`, `settings`: Added `CursorShapeManager` (`pointer_events_cursor!`) to set `Shape::Default` on `PointerEventKind::Enter`, fixing invisible cursor on Hyprland.
     - `bar/src/popup/mod.rs`: Fixed `--popup notifications --toast` ignoring `~/.config/skwd-mini/settings.json` and `theme.palette_file` (purple fallback) by falling back to `skwd_mini_kit::settings::present_default()`.
+    - `settings/src/host.rs`: Fixed Bar category lag by changing `matches!(self.settings.section, 1 | 2)` to `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION` (`2 | 3`).
 - **Files Modified in Guide Repo**:
   - `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` (Created): Full build, switcher, notification isolation, keybind, and verification guide (notes that original `skwd-mini` files are omitted and AI agents must ask the user where their source resides).
   - `bundle/templates/skwd_mini_keybinds_snippet.lua` (Created): Conflict-free Hyprland Lua keybind snippet.
