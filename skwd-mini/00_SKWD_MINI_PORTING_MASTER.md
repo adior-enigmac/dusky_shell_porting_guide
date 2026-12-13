@@ -97,6 +97,9 @@ Because original `skwd-mini` source files are not stored in this repo, apply the
 3. **Mouse Cursor Visibility on Hyprland (`kit/src/wayland.rs`, `bar/src/main.rs`, `bar/src/popup/mod.rs`, `launcher/src/host.rs`, `settings/src/host.rs`):**
    - `skwd-mini` bound `wl_pointer` without setting a cursor shape on `PointerEventKind::Enter`, causing Hyprland to hide the mouse cursor when opening `skwd-mini` overlays via keybinds.
    - **Patch:** Add `pointer_events_cursor!` in `kit/src/wayland.rs` and bind `CursorShapeManager` + `window::Cursor` in `bar`, `bar/popup`, `launcher`, and `settings` so `Shape::Default` is set immediately on pointer enter.
+4. **Notification Toast Matugen Palette Fallback (`bar/src/popup/mod.rs`):**
+   - `skwd-mini-notify` spawns `skwd-mini --popup notifications --toast` without `--config`, causing `Config::load(None)` to load an empty JSON object and fall back to the built-in purple palette (`#c6a8ef`) instead of `~/.cache/skwd/colors.json`.
+   - **Patch:** In `bar/src/popup/mod.rs`, fall back to `skwd_mini_kit::settings::present_default()` when `options.path` and `options.fixture` are `None` so `--toast` loads `~/.config/skwd-mini/settings.json` and `theme.palette_file`.
 
 ---
 
