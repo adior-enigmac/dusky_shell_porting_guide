@@ -100,10 +100,11 @@ Because original `skwd-mini` source files are not stored in this repo, apply the
 4. **Notification Toast Matugen Palette Fallback (`bar/src/popup/mod.rs`):**
    - `skwd-mini-notify` spawns `skwd-mini --popup notifications --toast` without `--config`, causing `Config::load(None)` to load an empty JSON object and fall back to the built-in purple palette (`#c6a8ef`) instead of `~/.cache/skwd/colors.json`.
    - **Patch:** In `bar/src/popup/mod.rs`, fall back to `skwd_mini_kit::settings::present_default()` when `options.path` and `options.fixture` are `None` so `--toast` loads `~/.config/skwd-mini/settings.json` and `theme.palette_file`.
-5. **Settings Bar Category Lag (`settings/src/host.rs`, `settings/src/ui.rs`):**
+5. **Settings Bar Category Lag (`kit/src/google.rs`, `settings/src/host.rs`, `settings/src/ui.rs`):**
+   - `kit/src/google.rs` (`stored()`) slept `TORN_PAUSE` (`100ms`) whenever `std::fs::read(path)` failed — including `NotFound` when Google Calendar was not connected. Because `BAR` (`SECTIONS[1]`) includes `calendar.google` and `calendar.google_sign_out`, `ui::scene()` and `ui::draw()` hit `google::connected()` on every frame, blocking the UI thread for 200–400ms/frame (~2.5 FPS).
    - `settings/src/host.rs` hardcoded `matches!(self.settings.section, 1 | 2)` in `PointerEventKind::Motion` (matching section `1`, which is `BAR`, instead of `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION` = `2 | 3`). This forced `self.specialized.pointer_motion()` and full-window redraws (`self.dirty = true`) on every mouse movement in the Bar category.
-   - `settings/src/ui.rs` (`draw_patches`) called full `ui::draw()` once **per damage patch** (`N` times per frame during multi-row/navigation animations in `BAR`, multiplying 5.7ms × 8–10 patches ≈ 45–57ms per frame).
-   - **Patch:** Replace `1 | 2` with `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION` in `settings/src/host.rs`, and short-circuit `draw_patches` to a single full-canvas `paint` + `finish` pass whenever `patches.len() > 2`.
+   - `settings/src/ui.rs` (`draw_patches`) called full `ui::draw()` once **per damage patch** (`N` times per frame during multi-row/navigation animations in `BAR`, multiplying ~5ms × 8–10 patches).
+   - **Patch:** In `kit/src/google.rs` (`stored()`), return `None` immediately when `std::fs::read(path)` fails and only sleep `TORN_PAUSE` if the file exists with invalid JSON (actual torn write). In `settings/src/host.rs`, replace `1 | 2` with `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION`. In `settings/src/ui.rs`, short-circuit `draw_patches` to a single full-canvas `paint` + `finish` pass whenever `patches.len() > 2`.
 
 ---
 
