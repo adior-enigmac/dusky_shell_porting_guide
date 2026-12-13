@@ -79,7 +79,7 @@ Do **not** blindly `dofile("~/.config/skwd-mini/hyprland.lua")` — that overwri
 To enable Matugen wallpaper colors in `skwd-mini` (including `skwd-mini-notify` toast popups):
 1. Deploy `bundle/templates/skwd-mini-colors.json` to `~/.config/matugen/templates/skwd-mini-colors.json`.
 2. Add `[templates.skwd_mini]` in `~/.config/matugen/config.toml` outputting to `~/.cache/skwd/colors.json` (with a `post_hook` to restart `skwd-mini-notify.service` when active so toast popups immediately pick up new wallpaper colors).
-3. Set `"theme": { "palette_file": "~/.cache/skwd/colors.json" }` and `"bar": { "follow_palette": true }` in `~/.config/skwd-mini/settings.json`.
+3. Set `"theme": { "palette_file": "~/.cache/skwd/colors.json" }`, `"bar": { "follow_palette": true }`, and `"style": { "toasts": "classic" }` (to preserve the classic toast style when `style.bar` is `"ledger"`) in `~/.config/skwd-mini/settings.json`.
 4. Run `~/user_scripts/hypr/sync_wallpaper.sh` to generate `~/.cache/skwd/colors.json`.
 
 ---
