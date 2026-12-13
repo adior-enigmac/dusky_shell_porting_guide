@@ -76,11 +76,27 @@ Do **not** blindly `dofile("~/.config/skwd-mini/hyprland.lua")` — that overwri
 3. Reload Hyprland: `hyprctl reload`
 
 ### Matugen Live Palette Integration
-To enable Matugen wallpaper colors in `skwd-mini`:
+To enable Matugen wallpaper colors in `skwd-mini` (including `skwd-mini-notify` toast popups):
 1. Deploy `bundle/templates/skwd-mini-colors.json` to `~/.config/matugen/templates/skwd-mini-colors.json`.
-2. Add `[templates.skwd_mini]` in `~/.config/matugen/config.toml` outputting to `~/.cache/skwd/colors.json`.
+2. Add `[templates.skwd_mini]` in `~/.config/matugen/config.toml` outputting to `~/.cache/skwd/colors.json` (with a `post_hook` to restart `skwd-mini-notify.service` when active so toast popups immediately pick up new wallpaper colors).
 3. Set `"theme": { "palette_file": "~/.cache/skwd/colors.json" }` and `"bar": { "follow_palette": true }` in `~/.config/skwd-mini/settings.json`.
 4. Run `~/user_scripts/hypr/sync_wallpaper.sh` to generate `~/.cache/skwd/colors.json`.
+
+---
+
+## 5. Required Source Patches (Applied Locally Before `./install.sh --no-services`)
+
+Because original `skwd-mini` source files are not stored in this repo, apply these 3 targeted patches to the user's local `skwd-mini` source tree before building:
+
+1. **Notification Deduplication & History Spam Fix (`notifications/src/state.rs`, `notifications/src/server.rs`):**
+   - `skwd-mini-notify` originally required `active.sender == sender` for `replaces_id`, which failed for CLI `notify-send -r "$id"` calls (such as `dusky_recorder.sh` blinking every 1s) because each `notify-send` opens a new D-Bus connection. It also ignored `x-canonical-private-synchronous` hints (used by `osd_router.sh` for volume/brightness).
+   - **Patch:** Add `sync_tag: Option<String>` to `Active`, match `replaces > 0` across D-Bus connections, match `x-canonical-private-synchronous` / `synchronous` hints to reuse the active notification `id`, and skip appending replacement updates to notification history (`if !replacing`).
+2. **12-Hour Clock Format (`bar/src/model.rs`):**
+   - `Model::clock()` hardcoded `format!("{:02}:{:02}", now.hour, now.minute)`.
+   - **Patch:** Format `self.clock` in 12-hour `AM`/`PM` format (`format!("{hour12:02}:{:02} {period}", now.minute)`).
+3. **Mouse Cursor Visibility on Hyprland (`kit/src/wayland.rs`, `bar/src/main.rs`, `bar/src/popup/mod.rs`, `launcher/src/host.rs`, `settings/src/host.rs`):**
+   - `skwd-mini` bound `wl_pointer` without setting a cursor shape on `PointerEventKind::Enter`, causing Hyprland to hide the mouse cursor when opening `skwd-mini` overlays via keybinds.
+   - **Patch:** Add `pointer_events_cursor!` in `kit/src/wayland.rs` and bind `CursorShapeManager` + `window::Cursor` in `bar`, `bar/popup`, `launcher`, and `settings` so `Shape::Default` is set immediately on pointer enter.
 
 ---
 

@@ -99,6 +99,7 @@ Compare my local files against the troubleshooting guides and ensure EVERY fix i
   - Deploy updated `bundle/scripts/dusky_shell_switch.sh`, `bundle/scripts/dusky_shell_switcher.py`, and `bundle/scripts/smart_*.sh` (`smart_bar_toggle.sh`, `smart_panel.sh`, `smart_control_center.sh`, etc.).
   - Safely merge `bundle/templates/skwd_mini_keybinds_snippet.lua` into `~/.config/hypr/edit_here/source/keybinds.lua` (preserves ALL Dusky stock binds like `SUPER+A/D/Y/E/R/S/SHIFT+S/ALT+S`, routes `SUPER+SPACE` to `skwd-settings-mini`, `SUPER+ALT+SPACE` to `smart_panel.sh`, `ALT+9` to `smart_bar_toggle.sh`, `SUPER+SHIFT+E` to `skwd-files-mini`, and `SUPER+ALT+SHIFT+P` to `skwd-mini-nowplaying`).
   - Deploy `bundle/templates/skwd-mini-colors.json` to `~/.config/matugen/templates/`, add `[templates.skwd_mini]` -> `~/.cache/skwd/colors.json` in `~/.config/matugen/config.toml`, and set `"theme": { "palette_file": "~/.cache/skwd/colors.json" }` in `~/.config/skwd-mini/settings.json`.
+  - Apply the 3 local `skwd-mini` source patches documented in `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` before building: (1) notification `replaces_id` across D-Bus connections + `x-canonical-private-synchronous` deduplication (fixes `dusky_recorder.sh` & rapid volume/brightness spam), (2) 12-hour `AM`/`PM` bar clock format, and (3) `CursorShapeManager` (`pointer_events_cursor!`) on `PointerEventKind::Enter` so the mouse cursor stays visible on Hyprland overlays.
 
 ---
 

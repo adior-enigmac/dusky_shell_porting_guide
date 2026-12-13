@@ -66,3 +66,8 @@ post_hook   = '''
 [templates.skwd_mini]
 input_path  = '~/.config/matugen/templates/skwd-mini-colors.json'
 output_path = '~/.cache/skwd/colors.json'
+post_hook   = '''
+  if systemctl --user is-active --quiet skwd-mini-notify.service 2>/dev/null; then
+    systemctl --user restart skwd-mini-notify.service 2>/dev/null || :
+  fi
+'''
