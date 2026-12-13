@@ -4,6 +4,25 @@ This document records all modifications made to establish the standalone Dusky L
 
 ---
 
+### [2026-12-13 17:55] Skwd Mini Build, Multi-Shell Integration & Conflict-Free Keybinds
+- **Target**: Integrate `skwd-mini` (Rust desktop shell) into the Dusky Multi-Shell ecosystem without committing original `skwd-mini` source files
+- **Files Modified on Live System**:
+  - Built & installed `skwd-mini` (`./install.sh --no-services`) into `~/.local/lib/skwd-mini/` and `~/.local/bin/skwd-*` (`mbedtls` installed).
+  - `~/user_scripts/hypr/dusky_shell_switch.sh`:
+    - Added `kill_skwd_mini_all()` (masks `skwd-mini-notify.service`, stops all `skwd-mini*` services, cleans stray `skwd-mini` processes while preserving `skwd-walld`/`skwd-wall-still`).
+    - Added `apply_skwd_mini()` (masks `mako.service`, stops Dusky/Serpantinum/iNiR, unmasks `skwd-mini-notify.service`, starts `skwd-mini.service`, `skwd-mini-notify.service`, `skwd-mini-tray.service`, `skwd-mini-mail.service`, and weather timer).
+    - Added `--skwd-mini`, `--toggle`, `--autostart`, and `--ensure-running` support.
+  - `~/user_scripts/hypr/dusky_shell_switcher.py`: Added `Skwd Mini` as `[6]` in GUI switcher.
+  - `~/user_scripts/hypr/smart_{launcher,control_center,lock,sidebar,clipboard}.sh`: Added `skwd-mini` dispatch cases.
+  - `~/.config/hypr/edit_here/source/keybinds.lua`: Safely merged conflict-free `skwd-mini` keybinds (`SUPER+Y`, `SUPER+A`, `SUPER+D`, `SUPER+CTRL+F`, `SUPER+SHIFT+S`, `SUPER+ALT+S`) after backup via `safe_config_merger.py --backup`.
+- **Files Modified in Guide Repo**:
+  - `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` (Created): Full build, switcher, notification isolation, keybind, and verification guide (notes that original `skwd-mini` files are omitted and AI agents must ask the user where their source resides).
+  - `bundle/templates/skwd_mini_keybinds_snippet.lua` (Created): Conflict-free Hyprland Lua keybind snippet.
+  - `bundle/scripts/`: Synced `dusky_shell_switch.sh`, `dusky_shell_switcher.py`, and `smart_*.sh`.
+  - `PROMPT_FOR_AI_AGENTS.md`, `00_MASTER_INDEX.md`, `01_UNIVERSAL_SWITCHER_ENGINE.md`, `05_CHANGELOG.md`: Updated for `skwd-mini`.
+
+---
+
 ### [2026-11-24 19:10] OSD Sound Chime & Notification Spam Suppression (S-14)
 - **Target**: Redundant Notification Popups, Alert Sound Dings (`Sine.wav`), and History Clutter during Volume/Brightness Adjustments
 - **Files Modified in Live Shell & System**:

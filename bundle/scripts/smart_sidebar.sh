@@ -8,6 +8,9 @@ case "$ACTIVE_SHELL" in
     inir*)
         exec inir sidebarRight toggle
         ;;
+    skwd-mini)
+        exec "$HOME/.local/bin/skwd-mini" --socket "${XDG_RUNTIME_DIR:-/run/user/$UID}/skwd-mini-bar/control.sock" --send '{"popup":"power"}'
+        ;;
     *)
         # Dusky native: leave fullscreen
         exec hyprctl dispatch fullscreen 0

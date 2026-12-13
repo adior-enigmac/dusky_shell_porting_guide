@@ -114,10 +114,18 @@ kill_dusky_all() {
     pkill -9 -x mako 2>/dev/null || true
 }
 
+kill_skwd_mini_all() {
+    systemctl --user mask skwd-mini-notify.service 2>/dev/null || true
+    systemctl --user stop skwd-mini.service skwd-mini-notify.service skwd-mini-tray.service skwd-mini-mail.service skwd-mini-clipboard.service skwd-mini-sound.service skwd-mini-player.service 2>/dev/null || true
+    pkill -9 -x "skwd-mini" 2>/dev/null || true
+    pkill -9 -f "skwd-mini-|skwd-.*-mini" 2>/dev/null || true
+}
+
 apply_dusky() {
     # 1. Terminate all foreign shells
     kill_serpantinum_all
     kill_inir_all
+    kill_skwd_mini_all
 
     # 2. Unmask and start Dusky Mako notification daemon
     systemctl --user unmask mako.service 2>/dev/null || true
@@ -146,6 +154,7 @@ apply_serpantinum() {
     # 1. Stop all Dusky and iNiR components; mask mako
     kill_dusky_all
     kill_inir_all
+    kill_skwd_mini_all
     kill_serpantinum_all
 
     # 2. Ensure Serpantinum components are enabled in settings.json
@@ -188,6 +197,7 @@ apply_inir() {
     # 1. Stop Dusky and Serpantinum components; mask mako
     kill_dusky_all
     kill_serpantinum_all
+    kill_skwd_mini_all
 
     # 2. Ensure iNiR config uses desired panelFamily and skwd-wall background
     if [[ -f "$INIR_CONFIG" ]] && command -v jq &>/dev/null; then
@@ -226,6 +236,38 @@ apply_inir() {
     (
         sleep 1.2
         notify "iNiR Shell Active" "Panel Family: ${pretty_family}" "preferences-desktop-wallpaper"
+    ) </dev/null >/dev/null 2>&1 &
+    disown || true
+}
+
+apply_skwd_mini() {
+    # 1. Stop Dusky, Serpantinum, and iNiR components; mask mako
+    kill_dusky_all
+    kill_serpantinum_all
+    kill_inir_all
+    kill_skwd_mini_all
+
+    # 2. Unmask skwd-mini-notify so it can claim org.freedesktop.Notifications
+    systemctl --user unmask skwd-mini-notify.service 2>/dev/null || true
+
+    save_active_shell "skwd-mini" "skwd-mini"
+
+    if [[ -x "$HOME/user_scripts/hypr/sync_wallpaper.sh" ]]; then
+        setsid nohup "$HOME/user_scripts/hypr/sync_wallpaper.sh" </dev/null >/dev/null 2>&1 &
+        disown || true
+    fi
+
+    # 3. Start skwd-mini systemd user services
+    local weather_timer
+    weather_timer="skwd-mini-weather@$(systemd-escape --path "$HOME/.config/skwd-mini/settings.json").timer"
+    systemctl --user start skwd-mini.service skwd-mini-notify.service skwd-mini-tray.service skwd-mini-mail.service 2>/dev/null || true
+    systemctl --user start "$weather_timer" 2>/dev/null || true
+
+    restore_workspace
+
+    (
+        sleep 1.2
+        notify "Skwd Mini Active" "Skwd Mini Bar & Notifications active" "preferences-desktop-theme"
     ) </dev/null >/dev/null 2>&1 &
     disown || true
 }
@@ -278,11 +320,15 @@ case "$ACTION" in
     --inir-waffle|inir-waffle|waffle)
         apply_inir "waffle"
         ;;
+    --skwd-mini|skwd-mini|skwd)
+        apply_skwd_mini
+        ;;
     --toggle|toggle)
         CURRENT=$(get_active_shell)
         case "$CURRENT" in
             dusky) apply_serpantinum ;;
             serpantinum) apply_inir "iris" ;;
+            inir) apply_skwd_mini ;;
             *) apply_dusky ;;
         esac
         ;;
@@ -294,6 +340,7 @@ case "$ACTION" in
             inir-ii) apply_inir "ii" ;;
             inir-waffle) apply_inir "waffle" ;;
             inir*) apply_inir "iris" ;;
+            skwd-mini) apply_skwd_mini ;;
             *) apply_dusky ;;
         esac
         ;;
@@ -312,6 +359,11 @@ case "$ACTION" in
                     IS_RUNNING=true
                 fi
                 ;;
+            skwd-mini)
+                if systemctl --user is-active --quiet skwd-mini.service 2>/dev/null || pgrep -x "skwd-mini" >/dev/null 2>&1; then
+                    IS_RUNNING=true
+                fi
+                ;;
             dusky)
                 if pgrep -x "waybar" >/dev/null 2>&1; then
                     IS_RUNNING=true
@@ -325,12 +377,13 @@ case "$ACTION" in
                 inir-ii) apply_inir "ii" ;;
                 inir-waffle) apply_inir "waffle" ;;
                 inir*) apply_inir "iris" ;;
+                skwd-mini) apply_skwd_mini ;;
                 *) apply_dusky ;;
             esac
         fi
         ;;
     *)
-        echo "Usage: $(basename "$0") [--dusky|--serpantinum|--inir|--inir-iris|--inir-ii|--inir-waffle|--toggle|--autostart|--ensure-running|--status|--menu]"
+        echo "Usage: $(basename "$0") [--dusky|--serpantinum|--inir|--inir-iris|--inir-ii|--inir-waffle|--skwd-mini|--toggle|--autostart|--ensure-running|--status|--menu]"
         exit 1
         ;;
 esac

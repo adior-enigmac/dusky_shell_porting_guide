@@ -52,6 +52,13 @@ SHELLS = [
         "name": "iNiR (Waffle)",
         "icon": "",
         "tag": "Windows 11"
+    },
+    {
+        "id": "skwd-mini",
+        "key": "6",
+        "name": "Skwd Mini",
+        "icon": "󱂬",
+        "tag": "Rust Shell"
     }
 ]
 
@@ -171,7 +178,7 @@ class MinimalShellSwitcher(Gtk.Window):
         # Minimal Footer
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         footer.get_style_context().add_class("footer-box")
-        hint = Gtk.Label(label="1..5 Select  •  Enter Apply  •  Esc Close")
+        hint = Gtk.Label(label="1..6 Select  •  Enter Apply  •  Esc Close")
         hint.set_xalign(0.5)
         hint.get_style_context().add_class("footer-hint")
         footer.pack_start(hint, True, True, 0)
@@ -339,6 +346,11 @@ class MinimalShellSwitcher(Gtk.Window):
 
         elif keyval in (Gdk.KEY_5, Gdk.KEY_w, Gdk.KEY_W):
             self.selected_index = 4
+            self._apply()
+            return True
+
+        elif keyval == Gdk.KEY_6:
+            self.selected_index = 5
             self._apply()
             return True
 

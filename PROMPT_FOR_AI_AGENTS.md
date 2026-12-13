@@ -21,6 +21,7 @@ First, determine what state my machine is in:
 - Check if `~/.config/quickshell/` exists and whether `~/user_scripts/hypr/dusky_shell_switch.sh` is present.
 - **IF NEW USER / FRESH DEFAULT DUSKY (Multi-Shell not yet set up):**
   1. Follow `00_AI_AGENT_AUTONOMOUS_INSTALLER_GUIDE.md` from start to finish.
+  2. **If installing Skwd Mini:** Original `skwd-mini` source files are **NOT** stored in this repository. **Ask the user on the first prompt where their `skwd-mini` source folder or tarball resides** (e.g., `~/Downloads/skwd-mini-*`), then follow `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` (`./install.sh --no-services`).
   2. Backup user configs with `python3 <repo>/bundle/scripts/safe_config_merger.py --backup`.
   3. Deploy the bundled scripts to `~/user_scripts/hypr/` and ensure executable permissions (`chmod +x`).
   4. Deploy `~/.local/bin/inir` and `~/.local/bin/serpantinumd`.
@@ -40,6 +41,7 @@ Before touching any code or configs, you MUST read:
 3. `troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md` (Systemwide issues: sleep crash G-01, keybind collision G-02, templates G-03, wallpaper sync G-04, workspace focus G-06, ghost processes G-07)
 4. `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md` (Serpantinum issues: clipboard preview S-01, scroll loop S-01, Matugen string S-02, entry casing S-03, Escape dismiss S-04, null screen S-05, sleep watchdog S-06, updater trap S-07, 2.3.1 merge S-08)
 5. `inir/troubleshooting/01_INIR_ISSUES_AND_FIXES.md` (iNiR issues: launcher return code I-01, Material glyphs I-02, toplevel wayland segfault I-03, lock button I-04, theme lockdown I-05)
+6. `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` (Skwd Mini Rust shell build, `--no-services` install, `skwd-mini-notify` isolation, smart dispatchers, and conflict-free keybind merge — **ask the user where their `skwd-mini` source resides first**)
 
 ---
 
@@ -91,6 +93,11 @@ Compare my local files against the troubleshooting guides and ensure EVERY fix i
   - In `scripts/inir`: `apply_niri_app_environment` must end with `return 0`.
   - In `~/.local/share/fonts/MaterialSymbols/`: TTF fonts must be installed.
   - In `CompositorService.qml`: filter toplevels against live wayland surfaces to prevent segfault 11.
+- **Skwd Mini Integration (`skwd-mini`)**:
+  - Original `skwd-mini` source files are NOT in this repo — ask the user where their `skwd-mini` source resides (e.g. `~/Downloads/skwd-mini-*`) before building.
+  - Install with `./install.sh --no-services` + `systemctl --user daemon-reload` so `dusky_shell_switch.sh` controls `skwd-mini.service` and `skwd-mini-notify.service` (preventing D-Bus notification ownership clashes with Mako / Quickshell).
+  - Deploy updated `bundle/scripts/dusky_shell_switch.sh`, `bundle/scripts/dusky_shell_switcher.py`, and `bundle/scripts/smart_*.sh`.
+  - Safely merge `bundle/templates/skwd_mini_keybinds_snippet.lua` into `~/.config/hypr/edit_here/source/keybinds.lua` (preserves Dusky `SUPER+E/R/S/ESC` while adding `SUPER+Y/A/D/CTRL+F/SHIFT+S/ALT+S`).
 
 ---
 

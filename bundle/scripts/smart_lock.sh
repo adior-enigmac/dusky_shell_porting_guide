@@ -8,6 +8,9 @@ case "$ACTIVE_SHELL" in
     inir*)
         exec inir lock activate
         ;;
+    skwd-mini)
+        exec "$HOME/.local/bin/skwd-mini-lock" "$@"
+        ;;
     *)
         # Dusky native hyprlock
         WALLPAPER=$(awww query 2>/dev/null | grep -oP 'image: \K.*' | head -1)
