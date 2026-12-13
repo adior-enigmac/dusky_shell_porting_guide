@@ -58,22 +58,29 @@ systemctl --user daemon-reload
 ### Smart Dispatchers (`~/user_scripts/hypr/smart_*.sh`)
 When `active_shell` is `skwd-mini`, standard Multi-Shell shortcuts automatically target `skwd-mini` tools:
 - `ALT + SPACE` (`smart_launcher.sh`) -> `skwd-launcher-mini --toggle`
-- `SUPER + SPACE` (`smart_control_center.sh`) -> `skwd-mini --panel --bar-socket "$XDG_RUNTIME_DIR/skwd-mini-bar/control.sock"`
+- `SUPER + SPACE` (`smart_control_center.sh`) -> `skwd-settings-mini --toggle`
+- `SUPER + ALT + SPACE` (`smart_panel.sh`) -> `skwd-mini --panel --bar-socket "$XDG_RUNTIME_DIR/skwd-mini-bar/control.sock"`
+- `ALT + 9` (`smart_bar_toggle.sh`) -> Toggle `skwd-mini.service` (or `waybar` in Dusky)
 - `SUPER + M` (`smart_lock.sh`) -> `skwd-mini-lock`
 - `SUPER + ESC` (`smart_sidebar.sh`) -> `skwd-mini` power popup
 - `SUPER + V` (`smart_clipboard.sh`) -> `skwd-launcher-mini --toggle`
 
 ### Conflict-Free Keybinds (`bundle/templates/skwd_mini_keybinds_snippet.lua`)
-Do **not** blindly `dofile("~/.config/skwd-mini/hyprland.lua")` if you want to preserve Dusky's `SUPER + E`, `SUPER + R`, `SUPER + S`, and `SUPER + ESC`. Instead:
+Do **not** blindly `dofile("~/.config/skwd-mini/hyprland.lua")` — that overwrites Dusky's `SUPER + A` (Fullscreen), `SUPER + D` (Float), `SUPER + Y` (Split), `SUPER + E` (Files), `SUPER + R` (Editor), `SUPER + S` (Play/Pause), `SUPER + SHIFT + S` (Screenshot), and `SUPER + ALT + S` (Shader Menu). Instead:
 1. Backup configs: `python3 bundle/scripts/safe_config_merger.py --backup`
 2. Merge `bundle/templates/skwd_mini_keybinds_snippet.lua` into `~/.config/hypr/edit_here/source/keybinds.lua`:
-   - `SUPER + Y` -> `skwd-settings-mini --toggle`
-   - `SUPER + A` -> `skwd-mini` Control Panel
-   - `SUPER + D` -> Toggle `skwd-mini.service` bar
-   - `SUPER + CTRL + F` -> `skwd-files-mini`
-   - `SUPER + SHIFT + S` -> `skwd-mini-nowplaying --toggle`
-   - `SUPER + ALT + S` -> `skwd-sound-mini`
+   - `ALT + 9` -> `smart_bar_toggle.sh` (Dynamic bar toggle)
+   - `SUPER + ALT + SPACE` -> `smart_panel.sh` (Dynamic Control Panel / Overview)
+   - `SUPER + SHIFT + E` -> `skwd-files-mini`
+   - `SUPER + ALT + SHIFT + P` -> `skwd-mini-nowplaying --toggle`
 3. Reload Hyprland: `hyprctl reload`
+
+### Matugen Live Palette Integration
+To enable Matugen wallpaper colors in `skwd-mini`:
+1. Deploy `bundle/templates/skwd-mini-colors.json` to `~/.config/matugen/templates/skwd-mini-colors.json`.
+2. Add `[templates.skwd_mini]` in `~/.config/matugen/config.toml` outputting to `~/.cache/skwd/colors.json`.
+3. Set `"theme": { "palette_file": "~/.cache/skwd/colors.json" }` and `"bar": { "follow_palette": true }` in `~/.config/skwd-mini/settings.json`.
+4. Run `~/user_scripts/hypr/sync_wallpaper.sh` to generate `~/.cache/skwd/colors.json`.
 
 ---
 

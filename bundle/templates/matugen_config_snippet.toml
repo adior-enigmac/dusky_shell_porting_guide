@@ -61,3 +61,8 @@ post_hook   = '''
     touch "$HOME/.local/state/quickshell/user/generated/colors.json" 2>/dev/null || :
   fi
 '''
+
+# Skwd Mini Dynamic Material You Palette Target
+[templates.skwd_mini]
+input_path  = '~/.config/matugen/templates/skwd-mini-colors.json'
+output_path = '~/.cache/skwd/colors.json'

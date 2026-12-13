@@ -96,8 +96,9 @@ Compare my local files against the troubleshooting guides and ensure EVERY fix i
 - **Skwd Mini Integration (`skwd-mini`)**:
   - Original `skwd-mini` source files are NOT in this repo — ask the user where their `skwd-mini` source resides (e.g. `~/Downloads/skwd-mini-*`) before building.
   - Install with `./install.sh --no-services` + `systemctl --user daemon-reload` so `dusky_shell_switch.sh` controls `skwd-mini.service` and `skwd-mini-notify.service` (preventing D-Bus notification ownership clashes with Mako / Quickshell).
-  - Deploy updated `bundle/scripts/dusky_shell_switch.sh`, `bundle/scripts/dusky_shell_switcher.py`, and `bundle/scripts/smart_*.sh`.
-  - Safely merge `bundle/templates/skwd_mini_keybinds_snippet.lua` into `~/.config/hypr/edit_here/source/keybinds.lua` (preserves Dusky `SUPER+E/R/S/ESC` while adding `SUPER+Y/A/D/CTRL+F/SHIFT+S/ALT+S`).
+  - Deploy updated `bundle/scripts/dusky_shell_switch.sh`, `bundle/scripts/dusky_shell_switcher.py`, and `bundle/scripts/smart_*.sh` (`smart_bar_toggle.sh`, `smart_panel.sh`, `smart_control_center.sh`, etc.).
+  - Safely merge `bundle/templates/skwd_mini_keybinds_snippet.lua` into `~/.config/hypr/edit_here/source/keybinds.lua` (preserves ALL Dusky stock binds like `SUPER+A/D/Y/E/R/S/SHIFT+S/ALT+S`, routes `SUPER+SPACE` to `skwd-settings-mini`, `SUPER+ALT+SPACE` to `smart_panel.sh`, `ALT+9` to `smart_bar_toggle.sh`, `SUPER+SHIFT+E` to `skwd-files-mini`, and `SUPER+ALT+SHIFT+P` to `skwd-mini-nowplaying`).
+  - Deploy `bundle/templates/skwd-mini-colors.json` to `~/.config/matugen/templates/`, add `[templates.skwd_mini]` -> `~/.cache/skwd/colors.json` in `~/.config/matugen/config.toml`, and set `"theme": { "palette_file": "~/.cache/skwd/colors.json" }` in `~/.config/skwd-mini/settings.json`.
 
 ---
 

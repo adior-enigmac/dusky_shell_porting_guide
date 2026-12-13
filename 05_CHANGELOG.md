@@ -14,7 +14,10 @@ This document records all modifications made to establish the standalone Dusky L
     - Added `--skwd-mini`, `--toggle`, `--autostart`, and `--ensure-running` support.
   - `~/user_scripts/hypr/dusky_shell_switcher.py`: Added `Skwd Mini` as `[6]` in GUI switcher.
   - `~/user_scripts/hypr/smart_{launcher,control_center,lock,sidebar,clipboard}.sh`: Added `skwd-mini` dispatch cases.
-  - `~/.config/hypr/edit_here/source/keybinds.lua`: Safely merged conflict-free `skwd-mini` keybinds (`SUPER+Y`, `SUPER+A`, `SUPER+D`, `SUPER+CTRL+F`, `SUPER+SHIFT+S`, `SUPER+ALT+S`) after backup via `safe_config_merger.py --backup`.
+  - `~/.config/hypr/edit_here/source/keybinds.lua`: Safely merged conflict-free `skwd-mini` keybinds (`ALT+9` `smart_bar_toggle.sh`, `SUPER+ALT+SPACE` `smart_panel.sh`, `SUPER+SHIFT+E` `skwd-files-mini`, `SUPER+ALT+SHIFT+P` `skwd-mini-nowplaying`) while restoring all stock Dusky binds (`SUPER+A`, `SUPER+D`, `SUPER+Y`, `SUPER+SHIFT+S`, `SUPER+ALT+S`).
+  - `~/user_scripts/hypr/smart_control_center.sh`: Routed `SUPER+SPACE` in `skwd-mini` to `skwd-settings-mini --toggle`.
+  - `~/user_scripts/hypr/smart_bar_toggle.sh` & `smart_panel.sh` (Created): Dynamic per-shell bar toggle and control panel dispatchers.
+  - `~/.config/matugen/templates/skwd-mini-colors.json` & `~/.config/matugen/config.toml`: Added `[templates.skwd_mini]` outputting to `~/.cache/skwd/colors.json`, and configured `theme.palette_file` in `~/.config/skwd-mini/settings.json` for live Matugen theming.
 - **Files Modified in Guide Repo**:
   - `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` (Created): Full build, switcher, notification isolation, keybind, and verification guide (notes that original `skwd-mini` files are omitted and AI agents must ask the user where their source resides).
   - `bundle/templates/skwd_mini_keybinds_snippet.lua` (Created): Conflict-free Hyprland Lua keybind snippet.

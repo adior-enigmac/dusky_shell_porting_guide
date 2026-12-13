@@ -1,60 +1,43 @@
 -- ==============================================================================
 -- SKWD-MINI INTEGRATION KEYBINDS (Conflict-Free Safe Overlay)
 -- ==============================================================================
--- Note: Standard Multi-Shell keys (ALT+SPACE Launcher, SUPER+SPACE Control
--- Panel, SUPER+ESC Power Menu, SUPER+M Lock Screen, SUPER+V Clipboard) are
--- automatically routed to skwd-mini via smart_*.sh when skwd-mini is active.
--- These bindings add skwd-mini-specific tools without overwriting Dusky keys
--- (SUPER+E, SUPER+R, SUPER+S).
+-- Preserves all Dusky stock binds (SUPER+A Fullscreen, SUPER+D Float,
+-- SUPER+Y Split, SUPER+E Files, SUPER+R Editor, SUPER+S Play/Pause,
+-- SUPER+SHIFT+S Screenshot, SUPER+ALT+S Shader Menu).
+-- Dynamic Multi-Shell dispatchers handle ALT+SPACE, SUPER+SPACE, SUPER+M,
+-- SUPER+ESC, SUPER+V, ALT+9, and SUPER+ALT+SPACE per active shell.
 -- ==============================================================================
 
 local skwd_bin = os.getenv("HOME") .. "/.local/bin/"
-local skwd_sock = (os.getenv("XDG_RUNTIME_DIR") or ("/run/user/" .. (os.getenv("UID") or "1000"))) .. "/skwd-mini-bar/control.sock"
 
--- 1. Skwd Mini Settings (SUPER + Y)
-pcall(hl.unbind, "SUPER + Y")
+-- 1. Dynamic Bar Toggle (ALT + 9: Waybar / Skwd Mini Bar / Serpantinum / iNiR)
+pcall(hl.unbind, "ALT + 9")
 hl.bind(
-    "SUPER + Y",
-    hl.dsp.exec_cmd(skwd_bin .. "skwd-settings-mini --toggle"),
-    { description = "Skwd Mini Settings", submap_universal = true }
+    "ALT + 9",
+    hl.dsp.exec_cmd(os.getenv("HOME") .. "/user_scripts/hypr/smart_bar_toggle.sh"),
+    { description = "Toggle Active Shell Bar", submap_universal = true }
 )
 
--- 2. Skwd Mini Control Panel (SUPER + A)
-pcall(hl.unbind, "SUPER + A")
+-- 2. Dynamic Control Panel / Overview (SUPER + ALT + SPACE)
+pcall(hl.unbind, "SUPER + ALT + SPACE")
 hl.bind(
-    "SUPER + A",
-    hl.dsp.exec_cmd(skwd_bin .. 'skwd-mini --panel --bar-socket "' .. skwd_sock .. '"'),
-    { description = "Skwd Mini Control Panel", submap_universal = true }
+    "SUPER + ALT + SPACE",
+    hl.dsp.exec_cmd(os.getenv("HOME") .. "/user_scripts/hypr/smart_panel.sh"),
+    { description = "Toggle Control Panel / Overview (Shell Aware)", submap_universal = true }
 )
 
--- 3. Toggle Skwd Mini Bar (SUPER + D)
-pcall(hl.unbind, "SUPER + D")
+-- 3. Skwd Mini Files (SUPER + SHIFT + E)
+pcall(hl.unbind, "SUPER + SHIFT + E")
 hl.bind(
-    "SUPER + D",
-    hl.dsp.exec_cmd("systemctl --user is-active --quiet skwd-mini.service && systemctl --user stop skwd-mini.service || systemctl --user start skwd-mini.service"),
-    { description = "Toggle Skwd Mini Bar", submap_universal = true }
-)
-
--- 4. Skwd Mini Files (SUPER + CTRL + F)
-pcall(hl.unbind, "SUPER + CTRL + F")
-hl.bind(
-    "SUPER + CTRL + F",
+    "SUPER + SHIFT + E",
     hl.dsp.exec_cmd(skwd_bin .. "skwd-files-mini"),
     { description = "Skwd Mini Files", submap_universal = true }
 )
 
--- 5. Skwd Mini Now Playing (SUPER + SHIFT + S)
-pcall(hl.unbind, "SUPER + SHIFT + S")
+-- 4. Skwd Mini Now Playing (SUPER + ALT + SHIFT + P)
+pcall(hl.unbind, "SUPER + ALT + SHIFT + P")
 hl.bind(
-    "SUPER + SHIFT + S",
+    "SUPER + ALT + SHIFT + P",
     hl.dsp.exec_cmd(skwd_bin .. "skwd-mini-nowplaying --toggle"),
     { description = "Skwd Mini Now Playing", submap_universal = true }
-)
-
--- 6. Skwd Mini Sound EQ (SUPER + ALT + S)
-pcall(hl.unbind, "SUPER + ALT + S")
-hl.bind(
-    "SUPER + ALT + S",
-    hl.dsp.exec_cmd(skwd_bin .. "skwd-sound-mini"),
-    { description = "Skwd Mini Sound EQ", submap_universal = true }
 )
