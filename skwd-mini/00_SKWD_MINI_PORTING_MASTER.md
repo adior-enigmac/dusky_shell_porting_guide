@@ -109,9 +109,12 @@ Because original `skwd-mini` source files are not stored in this repo, apply the
    - Added a Hyprland `.socket2.sock` workspace watcher (`bar/src/hypr_watch.rs`) and center workspace widget (`bar/src/workspaces.rs`) rendered across all bar styles (`Ledger`, `Classic`, `Rosary`, `Seamline`, `Carriage`, `Masthead`, `Ticker`, and `Split`/`Pill` modes) with click-to-focus and scroll-to-cycle.
    - When music is stopped, workspaces occupy the center zone; when music plays, the music widget takes over and hovering the center temporarily reveals workspaces (`hover-reveal` mode).
    - Added dynamic `BAR` Control Center settings: `bar.workspaces`, `bar.workspace_style` (`numbers`/`dots`/`pills`), `bar.workspace_music_mode` (`hover-reveal`/`always-music`/`always-workspaces`), `bar.workspace_show_empty`, `bar.workspace_count` (1–10), `bar.font_strength` (0–100% multi-tap bar text emboldening), `bar.font_size` (8.0–18.0 px bar text scaling in `Fonts`), and a `temp` (`CPU temperature`) widget (`bar/src/usage.rs`, `bar/src/widget.rs`, `bar/src/model.rs`, `bar/src/session.rs`, `bar/src/lockbar.rs`) reading `/sys/class/hwmon` / `/sys/class/thermal`.
-7. **Now Playing Matugen Synced Lyrics (`nowplaying/src/{main.rs,lyrics.rs,text.rs,playing.rs,scene.rs,view.rs}`, `nowplaying/src/music/{mod,layout.rs,paint.rs,lyrics_view.rs}`):**
+7. **Now Playing Matugen Synced Lyrics & Dim Backdrop (`nowplaying/src/{main.rs,host.rs,lyrics.rs,text.rs,playing.rs,scene.rs,view.rs}`, `nowplaying/src/music/{mod,layout.rs,paint.rs,lyrics_view.rs}`):**
    - Added a `Lyrics` tab (`--lyrics` flag) inside `skwd-mini-nowplaying` (`music::Music`) AND a centered Matugen synced lyrics stage directly below the playback controls on the `Playing` overlay (`SUPER + ALT + SHIFT + P`), reusing `bar/src/lyrics` cache & LRCLIB providers.
-   - Renders word/line-synced karaoke sweeps in Matugen `ink.accent`/`ink.text`, an ambient Matugen radial glow behind the active line, smooth scroll gliding, hover timestamp badges, and click-to-seek.
+   - Renders word/line-synced karaoke sweeps in Matugen `ink.accent`/`ink.text`, an ambient Matugen radial glow behind the active line, `OVERSHOOT` spring bounce on line changes, smooth scroll gliding, hover timestamp badges, and click-to-seek.
+   - Added a fullscreen `layer::Dim` (`0xb000_0000`) backdrop behind `skwd-mini-nowplaying` (`nowplaying/src/host.rs`) so lyrics and controls stay legible over busy windows, and clicking outside closes the overlay.
+8. **Matugen `makoctl reload` D-Bus Timeout (`~/.config/matugen/config.toml`):**
+   - `makoctl reload || :` blocked `matugen` for **25 seconds** on D-Bus (`org.freedesktop.DBus.Error.Timeout`) whenever `mako` was not running (`skwd-mini-notify` owns notifications), delaying `[templates.skwd_mini]` (`~/.cache/skwd/colors.json`) by ~27s. Guarded with `pgrep -x mako >/dev/null && makoctl reload || :` (cuts `matugen` from ~27.5s to ~3.2s).
 
 ---
 
