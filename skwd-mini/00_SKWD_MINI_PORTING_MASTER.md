@@ -108,7 +108,7 @@ Because original `skwd-mini` source files are not stored in this repo, apply the
 6. **Center Workspace Switcher & Bar Font Strength (`bar/src/hypr_watch.rs`, `bar/src/workspaces.rs`, `bar/src/{bars,lockbar,render,config,model,session,main}.rs`, `settings/src/{model,schema}.rs`, `kit/src/settings.rs`):**
    - Added a Hyprland `.socket2.sock` workspace watcher (`bar/src/hypr_watch.rs`) and center workspace widget (`bar/src/workspaces.rs`) rendered across all bar styles (`Ledger`, `Classic`, `Rosary`, `Seamline`, `Carriage`, `Masthead`, `Ticker`, and `Split`/`Pill` modes) with click-to-focus and scroll-to-cycle.
    - When music is stopped, workspaces occupy the center zone; when music plays, the music widget takes over and hovering the center temporarily reveals workspaces (`hover-reveal` mode).
-   - Added dynamic `BAR` Control Center settings: `bar.workspaces`, `bar.workspace_style` (`numbers`/`dots`/`pills`), `bar.workspace_music_mode` (`hover-reveal`/`always-music`/`always-workspaces`), `bar.workspace_show_empty`, `bar.workspace_count` (1–10), and `bar.font_strength` (0–100% bar text emboldening in `Fonts::text_clipped`).
+   - Added dynamic `BAR` Control Center settings: `bar.workspaces`, `bar.workspace_style` (`numbers`/`dots`/`pills`), `bar.workspace_music_mode` (`hover-reveal`/`always-music`/`always-workspaces`), `bar.workspace_show_empty`, `bar.workspace_count` (1–10), `bar.font_strength` (0–100% multi-tap bar text emboldening), `bar.font_size` (8.0–18.0 px bar text scaling in `Fonts`), and a `temp` (`CPU temperature`) widget (`bar/src/usage.rs`, `bar/src/widget.rs`, `bar/src/model.rs`, `bar/src/session.rs`, `bar/src/lockbar.rs`) reading `/sys/class/hwmon` / `/sys/class/thermal`.
 
 ---
 
