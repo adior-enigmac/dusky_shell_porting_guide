@@ -105,6 +105,10 @@ Because original `skwd-mini` source files are not stored in this repo, apply the
    - `settings/src/host.rs` hardcoded `matches!(self.settings.section, 1 | 2)` in `PointerEventKind::Motion` (matching section `1`, which is `BAR`, instead of `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION` = `2 | 3`). This forced `self.specialized.pointer_motion()` and full-window redraws (`self.dirty = true`) on every mouse movement in the Bar category.
    - `settings/src/ui.rs` (`draw_patches`) called full `ui::draw()` once **per damage patch** (`N` times per frame during multi-row/navigation animations in `BAR`, multiplying ~5ms × 8–10 patches).
    - **Patch:** In `kit/src/google.rs` (`stored()`), return `None` immediately when `std::fs::read(path)` fails and only sleep `TORN_PAUSE` if the file exists with invalid JSON (actual torn write). In `settings/src/host.rs`, replace `1 | 2` with `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION`. In `settings/src/ui.rs`, short-circuit `draw_patches` to a single full-canvas `paint` + `finish` pass whenever `patches.len() > 2`.
+6. **Center Workspace Switcher & Bar Font Strength (`bar/src/hypr_watch.rs`, `bar/src/workspaces.rs`, `bar/src/{bars,lockbar,render,config,model,session,main}.rs`, `settings/src/{model,schema}.rs`, `kit/src/settings.rs`):**
+   - Added a Hyprland `.socket2.sock` workspace watcher (`bar/src/hypr_watch.rs`) and center workspace widget (`bar/src/workspaces.rs`) rendered across all bar styles (`Ledger`, `Classic`, `Rosary`, `Seamline`, `Carriage`, `Masthead`, `Ticker`, and `Split`/`Pill` modes) with click-to-focus and scroll-to-cycle.
+   - When music is stopped, workspaces occupy the center zone; when music plays, the music widget takes over and hovering the center temporarily reveals workspaces (`hover-reveal` mode).
+   - Added dynamic `BAR` Control Center settings: `bar.workspaces`, `bar.workspace_style` (`numbers`/`dots`/`pills`), `bar.workspace_music_mode` (`hover-reveal`/`always-music`/`always-workspaces`), `bar.workspace_show_empty`, `bar.workspace_count` (1–10), and `bar.font_strength` (0–100% bar text emboldening in `Fonts::text_clipped`).
 
 ---
 
