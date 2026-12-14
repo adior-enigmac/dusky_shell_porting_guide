@@ -109,6 +109,9 @@ Because original `skwd-mini` source files are not stored in this repo, apply the
    - Added a Hyprland `.socket2.sock` workspace watcher (`bar/src/hypr_watch.rs`) and center workspace widget (`bar/src/workspaces.rs`) rendered across all bar styles (`Ledger`, `Classic`, `Rosary`, `Seamline`, `Carriage`, `Masthead`, `Ticker`, and `Split`/`Pill` modes) with click-to-focus and scroll-to-cycle.
    - When music is stopped, workspaces occupy the center zone; when music plays, the music widget takes over and hovering the center temporarily reveals workspaces (`hover-reveal` mode).
    - Added dynamic `BAR` Control Center settings: `bar.workspaces`, `bar.workspace_style` (`numbers`/`dots`/`pills`), `bar.workspace_music_mode` (`hover-reveal`/`always-music`/`always-workspaces`), `bar.workspace_show_empty`, `bar.workspace_count` (1–10), `bar.font_strength` (0–100% multi-tap bar text emboldening), `bar.font_size` (8.0–18.0 px bar text scaling in `Fonts`), and a `temp` (`CPU temperature`) widget (`bar/src/usage.rs`, `bar/src/widget.rs`, `bar/src/model.rs`, `bar/src/session.rs`, `bar/src/lockbar.rs`) reading `/sys/class/hwmon` / `/sys/class/thermal`.
+7. **Now Playing Matugen Synced Lyrics Tab (`nowplaying/src/{main.rs,lyrics.rs,text.rs}`, `nowplaying/src/music/{mod,layout.rs,paint.rs,lyrics_view.rs}`):**
+   - Added a `Lyrics` tab (`--lyrics` flag) inside `skwd-mini-nowplaying` (`SUPER + ALT + SHIFT + P`), reusing `bar/src/lyrics` cache & LRCLIB providers.
+   - Renders word/line-synced karaoke sweeps in Matugen `ink.accent`/`ink.text`, an ambient Matugen radial glow behind the active line, smooth scroll gliding, hover timestamp badges, and click-to-seek.
 
 ---
 
