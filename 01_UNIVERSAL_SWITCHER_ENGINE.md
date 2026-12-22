@@ -71,7 +71,7 @@ In Hyprland configurations with `focus_on_close = 0` (such as `~/.config/hypr/so
 
 ### The Dual-Binary Trap
 Different Quickshell-based shells launch under different binary names:
-- **Serpantinum**: Launches as `quickshell -p ~/.config/quickshell/shell.qml`.
+- **Serpantinum**: Launches as `quickshell -p ~/.config/quickshell/Shell.qml`.
 - **iNiR**: Uses the `/usr/bin/qs` launcher script/binary: `qs -n -d -p ~/.config/quickshell/inir`.
 - **Duskytunes**: Runs as background client `qs -p /usr/share/duskytunes/client`.
 

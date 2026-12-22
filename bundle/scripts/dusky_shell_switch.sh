@@ -82,6 +82,8 @@ kill_serpantinum_all() {
     pkill -9 -f "quickshell.*[sS]hell\.qml" 2>/dev/null || true
     pkill -9 -f "qs.*[sS]hell\.qml" 2>/dev/null || true
     pkill -9 -f "serpantinumd" 2>/dev/null || true
+    serpantinum-audio stop 2>/dev/null || true
+    pkill -9 -f "serpantinum-audio" 2>/dev/null || true
     pkill -9 -f "hypr_event_stream.py" 2>/dev/null || true
     pkill -9 -f "focus_daemon.py" 2>/dev/null || true
     pkill -9 -f "cava.*quickshell" 2>/dev/null || true
@@ -95,6 +97,7 @@ kill_serpantinum_all() {
 
 kill_inir_all() {
     inir kill 2>/dev/null || true
+    pkill -9 -f "inir-shell" 2>/dev/null || true
     pkill -9 -f "qs.*inir" 2>/dev/null || true
     pkill -9 -f "quickshell.*inir" 2>/dev/null || true
     pkill -9 -f "dev_hot_reload.py" 2>/dev/null || true
@@ -215,7 +218,7 @@ apply_inir() {
     fi
 
     # 3. Check if iNiR is already running
-    if pgrep -f "qs.*inir" >/dev/null 2>&1 || pgrep -f "quickshell.*inir" >/dev/null 2>&1; then
+    if pgrep -f "inir-shell" >/dev/null 2>&1 || pgrep -f "qs.*inir" >/dev/null 2>&1 || pgrep -f "quickshell.*inir" >/dev/null 2>&1; then
         # Dynamically switch family via IPC
         inir panelFamily set "$family" 2>/dev/null || true
     else
@@ -355,7 +358,7 @@ case "$ACTION" in
                 fi
                 ;;
             inir)
-                if pgrep -f "[q]s.*inir" >/dev/null 2>&1 || pgrep -f "[q]uickshell.*inir" >/dev/null 2>&1; then
+                if pgrep -f "[i]nir-shell" >/dev/null 2>&1 || pgrep -f "[q]s.*inir" >/dev/null 2>&1 || pgrep -f "[q]uickshell.*inir" >/dev/null 2>&1; then
                     IS_RUNNING=true
                 fi
                 ;;

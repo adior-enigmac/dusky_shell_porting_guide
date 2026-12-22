@@ -4,6 +4,31 @@ This document records all modifications made to establish the standalone Dusky L
 
 ---
 
+### [2026-12-22 11:28] Serpantinum 2.7.4 & iNiR 3.2.1 Upstream Upgrades + Matugen Passive Sync Fix (S-15, S-16, I-06)
+- **Target**: Upgrade Serpantinum (`2.3.0 → 2.7.4`) and iNiR (`2.33.0 → 3.2.1`) while preserving all Dusky patches and leaving `skwd-mini` untouched.
+- **Backup**: Full pre-upgrade snapshot saved to `~/.config/dusky_multishell_backups/pre_upgrade_20261222/`.
+- **Serpantinum (`6e6d8319`, `2.7.4`)**:
+  - Installed SHA256-verified Rust daemons to `~/.local/bin/`: `serpantinum-core 0.12.0`, `serpantinum-audio 0.4.2`, `serpantinum-gamma 0.7.1`.
+  - Deployed `src/quickshell`, `src/assets`, `src/scripts`, `version.txt`, and `bin/serpantinum{,d}` (preserving `~/.config/quickshell/inir/`).
+  - Adapted `bin/serpantinum{,d}` and `scripts/caching.sh` to Dusky's root `~/.config/quickshell/Shell.qml` layout, keeping the S-06 respawn loop.
+  - Hooked `HyprlandState` into `Compositor.qml` and `DockWindowState.qml` (S-09/S-13), guarded `WallpaperEngine` + kept `desktop-backdrop`, wired `DesktopMenu.qml` → `/usr/bin/skwd-wall-v2`, reapplied S-01 (`Clipboard.qml`), S-07 (`Updater.qml`/`AboutTab.qml`), S-14 (`NotificationManager.qml`), and S-15 (`ThemeBackend.qml` + `duskyBlurWatcher`, `ThemeTabState.qml`).
+- **iNiR (`519af9909`, `3.2.1`)**:
+  - Installed SHA256-verified prebuilts from `sdata/prebuilt.json`: `inir-cli 0.2.31`, `qs-rs 0.1.21`, `inir-accel 0.1.13` (flattened top-level archive directories).
+  - Deployed iNiR 3.2.1 runtime payload to `~/.config/quickshell/inir/`, installed `ii 2.36.40`, `iris 2.33.181`, `waffle 2.34.55`, and `nihil 1.4.7` from `inir-hub`, updated `~/.config/inir/version.json` to `3.2.1`.
+  - Disabled all `appearance.wallpaperTheming.enable*` flags in `~/.config/inir/config.json` (I-05 lockdown for `inir-accel applycolor-native`).
+  - Reapplied I-03/I-04 and `skwd-wall-v2` pass-through/launcher patches across base and `ii`/`iris`/`waffle`/`nihil` hub plugins, plus wallpaper IPC intercept in `scripts/inir`.
+- **Matugen & Switcher Fixes**:
+  - Restored `[templates.serpantinum_quickshell]`, `[templates.serpantinum_wallpaper]`, `[templates.shell_switcher]`, and `[templates.inir_quickshell]` in `~/.config/matugen/config.toml` and `bundle/templates/matugen_config_snippet.toml` (updating `shell.qml` → `Shell.qml`, symlink-safe `qs_matugen_colors.json`, env-safe quoting).
+  - Updated `~/user_scripts/hypr/dusky_shell_switch.sh` (and `bundle/scripts/`) to match `inir-shell` (eliminates ghost shells on iNiR 3.x) and stop `serpantinum-audio` when leaving Serpantinum.
+  - Updated `~/user_scripts/hypr/smart_sidebar.sh` (and `bundle/scripts/`) to call `Shell.qml`.
+- **Verification**:
+  - `iris`, `ii`, and `waffle` all load cleanly on `qs-rs 0.1.21` + `inir-accel 0.1.13` with zero QML errors (366 MB RSS on `iris`).
+  - Switching `waffle → serpantinum` leaves 0 `inir-shell` processes.
+  - Serpantinum 2.7.4 boots with zero QML errors/binding loops, preserves Matugen palette (`#120d07` / `#f3bd6e` matching `dusky.json`), passes S-02 (`wallpaper` string), S-13 (`smartAutohide: true`), and S-14 (OSD notification suppressed).
+- **Docs Updated**: `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`, `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md`, `inir/troubleshooting/00_INIR_ISSUE_TRACKER.md`, `inir/troubleshooting/01_INIR_ISSUES_AND_FIXES.md`, `troubleshoot/00_MASTER_ISSUE_TRACKER.md`, `bundle/scripts/{dusky_shell_switch.sh,smart_sidebar.sh}`, `bundle/templates/matugen_config_snippet.toml`, `05_CHANGELOG.md`.
+
+---
+
 ### [2026-12-13 17:55] Skwd Mini Build, Multi-Shell Integration & Conflict-Free Keybinds
 - **Target**: Integrate `skwd-mini` (Rust desktop shell) into the Dusky Multi-Shell ecosystem without committing original `skwd-mini` source files
 - **Files Modified on Live System**:

@@ -50,7 +50,7 @@ Smart Dispatcher Script (~/user_scripts/hypr/smart_control_center.sh)
 - **Shortcut**: `Super + Escape`
 - **Routing**:
   - `dusky`: `hyprctl dispatch fullscreen 0` (leaves fullscreen mode safely)
-  - `serpantinum`: `quickshell -p ~/.config/quickshell/shell.qml ipc call floating toggle` (toggles Quickactions floating sidebar: Calculator, Timer, Draw, Notes, System Usage)
+  - `serpantinum`: `quickshell -p ~/.config/quickshell/Shell.qml ipc call floating toggle` (toggles Quickactions floating sidebar: Calculator, Timer, Draw, Notes, System Usage)
   - `inir*`: `inir sidebarRight toggle` (toggles right drawer)
 
 ### 2.5 Clipboard History (`smart_clipboard.sh`)

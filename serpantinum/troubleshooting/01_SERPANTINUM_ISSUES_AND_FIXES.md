@@ -712,6 +712,63 @@ notify-send -a "Discord" "New Message" "Hello world" && sleep 0.2 && hyprctl lay
 
 ---
 
+## S-15: Matugen Palette Desync & Internal Overwrite
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Theming Engine Regression)
+* **Affected Components:** `~/.config/matugen/config.toml`, `~/.local/state/serpantinum/qs_matugen_colors.json`, `~/.config/quickshell/singletons/theme/ThemeBackend.qml`, `~/.config/quickshell/guide/theme/ThemeTabState.qml`
+* **Symptoms:**
+  - Serpantinum remained stuck on a stale teal palette even though Matugen was selected in Settings and the system Matugen palette (`~/.config/matugen/generated/dusky.json`) was updated.
+  - Selecting **Matugen** in Serpantinum Settings or calling `ipc call theme reloadColors` overwrote `qs_colors.json` and `qs_matugen_colors.json` using Serpantinum's internal `scheme-tonal-spot` run on a stale wallpaper path.
+
+### Root Cause Analysis
+1. `~/.config/matugen/config.toml` had lost the `[templates.serpantinum_quickshell]` and `[templates.serpantinum_wallpaper]` blocks after a config update, so system Matugen runs never updated `qs_matugen_colors.json`, `qs_colors.json`, or `current_wallpaper`.
+2. `qs_matugen_colors.json` was symlinked to `qs_colors.json`, preventing independent caching of the latest Matugen palette when switching away from static presets.
+3. `ThemeBackend.updateColors()` and `ThemeTabState.applyPreset()` unconditionally called `Matugen.generate(...)`, overwriting system Matugen colors whenever the shell reloaded or switched back to Matugen.
+
+### Solution
+1. Restored `[templates.serpantinum_quickshell]`, `[templates.serpantinum_wallpaper]`, `[templates.shell_switcher]`, and `[templates.inir_quickshell]` in `~/.config/matugen/config.toml` (using `Shell.qml`, safe env-var JSON quoting, and symlink-safe unlinking before `cp -f`).
+2. Updated `ThemeBackend.updateColors()` to passively reload `matugenColorsWatcher` (`qs_matugen_colors.json`) instead of spawning `Matugen.generate(...)`.
+3. Updated `ThemeTabState.applyPreset()` to sync `qs_matugen_colors.json` → `qs_colors.json` and call `ThemeBackend.reloadColors()` when Matugen colors are already present, only falling back to `Matugen.generate(...)` if none exist.
+
+### Verification
+```bash
+grep -E '"bg"|"accent"' ~/.config/matugen/generated/dusky.json
+grep -E '"base"|"blue"' ~/.local/state/serpantinum/qs_colors.json
+quickshell -p "$HOME/.config/quickshell/Shell.qml" ipc call theme reloadColors
+# Expected: Both files report identical hex values before and after reloadColors.
+```
+
+---
+
+## S-16: Serpantinum 2.7.4 Upgrade & Rust Daemon Migration
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Major Upstream Upgrade: `2.3.0` → `2.7.4`)
+* **Affected Components:** `~/.local/bin/serpantinum-{core,audio,gamma}`, `~/.local/bin/serpantinum{,d}`, `~/.config/quickshell/` (excluding `inir/`), `scripts/caching.sh`, `qmldir`, `singletons/system/Compositor.qml`, `dock/DockWindowState.qml`, `Shell.qml`, `singletons/system/Updater.qml`, `guide/AboutTab.qml`
+* **Notes:**
+  - Upstream `2.7.4` (`6e6d8319`) replaces Python/bash polling helpers with three pinned Rust binaries (verified via `SHA256SUMS` from upstream GitHub releases into `~/.local/bin/`):
+    - `serpantinum-core 0.12.0` (`nix/core.nix`)
+    - `serpantinum-audio 0.4.2` (`nix/audio.nix`)
+    - `serpantinum-gamma 0.7.1` (`nix/gamma.nix`)
+  - Upstream assumes `$SERPANTINUM_DIR/quickshell/Shell.qml`, whereas Dusky hosts Serpantinum at `~/.config/quickshell/Shell.qml` alongside `~/.config/quickshell/inir/`.
+  - `bin/serpantinum`, `bin/serpantinumd`, and `scripts/caching.sh` were patched to default `SERPANTINUM_DIR` to `~/.config/quickshell` and resolve `Shell.qml` directly under root (with fallback to `quickshell/Shell.qml`).
+  - `serpantinumd` keeps the S-06 respawn loop around `quickshell`.
+  - Restored custom standalone files (`HyprlandState.qml`, `hypr_event_stream.py`, `bar/faces/power/`, `guide/bar/modules/BarPowerCard.qml`, `DuskyShell.qml`) and hooked `HyprlandState` into the new unified `Compositor.qml` singleton (`activeWorkspaceIndexFor`, `isWorkspaceOccupied`, `focusWorkspace`) and `DockWindowState.qml` (`isWorkspaceBusy`).
+  - Reapplied `Shell.qml` `WallpaperEngine` guard + transparent `desktop-backdrop`, `DesktopMenu.qml` → `/usr/bin/skwd-wall-v2`, S-01 (`Clipboard.qml`), S-07 (`Updater.qml` & `AboutTab.qml`), S-14 (`NotificationManager.qml`), S-15 (`ThemeBackend.qml` + `duskyBlurWatcher`, `ThemeTabState.qml`).
+  - Updated `dusky_shell_switch.sh` to stop `serpantinum-audio` cleanly when switching away.
+  - Note: Upstream 2.7.4 also noticed system `quickshell 0.3.2-1` was built against Qt `6.12.0` while system `qt6-base` is `6.12.1-2` (rebuild/update recommended via pacman/AUR when convenient; no runtime crashes observed).
+
+### Verification
+```bash
+serpantinum-core --version && serpantinum-audio version && serpantinum-gamma --version
+cat ~/.config/quickshell/version.txt
+~/user_scripts/hypr/dusky_shell_switch.sh serpantinum
+pgrep -af "serpantinumd|Shell\.qml|serpantinum-core|serpantinum-audio|hypr_event_stream"
+```
+
+---
+
 ## Diagnostic Guide for AI Agents
 
 When working with Serpantinum:
