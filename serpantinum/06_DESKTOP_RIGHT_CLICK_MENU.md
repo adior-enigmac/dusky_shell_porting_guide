@@ -17,7 +17,7 @@ Serpantinum provides a rich desktop context menu with quick access to:
 In standard Wayland compositors, right-clicking on the root desktop wallpaper does nothing unless an active layer surface is listening for input events.
 
 To achieve native-feeling desktop right-clicks:
-1. In `~/.config/quickshell/shell.qml`, a full-screen transparent `PanelWindow` delegate is created on every active screen.
+1. In `~/.config/quickshell/Shell.qml`, a full-screen transparent `PanelWindow` delegate is created on every active screen.
 2. It listens exclusively for `Qt.RightButton` via a transparent `MouseArea`:
    ```qml
    MouseArea {
@@ -39,7 +39,7 @@ When using Dusky's wallpaper changer (`skwd-wall`, `skwd-wall-v2`, or `skwd pape
 When the desktop backdrop was initially placed on `WlrLayer.Background`, subsequent invocations of `skwd paper` created new background surfaces *above* the backdrop, blocking mouse events from reaching Quickshell.
 
 ### The Resolution
-In `~/.config/quickshell/shell.qml`:
+In `~/.config/quickshell/Shell.qml`:
 - Changed `WlrLayershell.layer` from `WlrLayer.Background` to `WlrLayer.Bottom` (Level 1).
 - In `~/.config/quickshell/popouts/DesktopMenu.qml`:
 - Changed `WlrLayershell.layer` to `WlrLayer.Top` (Level 2).

@@ -176,6 +176,36 @@ sed -i '1s/^/exit 0\n/' ~/.config/quickshell/inir/scripts/colors/modules/20-gtk-
 
 ---
 
+## I-06: iNiR 3.2.1 Modular Hub & `qs-rs` Upgrade
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Major Upstream Upgrade: `2.33.0` → `3.2.1`)
+* **Affected Components:** `~/.local/share/inir/{cli,runtime,accel,plugins}/`, `~/.config/quickshell/inir/`, `~/.config/inir/{config,version}.json`, `~/user_scripts/hypr/dusky_shell_switch.sh`
+* **Architectural Changes in iNiR 3.x:**
+  - Base repo (`snowarch/iNiR` `519af9909`) no longer bundles families inline — families (`ii`, `iris`, `waffle`, `nihil`) are installed from **`inir-hub`** via `inir hub install <id>` into `~/.local/share/inir/plugins/<id>` and symlinked into `~/.config/quickshell/inir/modules/<id>`.
+  - Runs on three SHA256-verified prebuilt binaries pinned in `sdata/prebuilt.json`:
+    - `inir-cli 0.2.31` → `~/.local/share/inir/cli/inir`
+    - `qs-rs 0.1.21` → `~/.local/share/inir/runtime/current` (ships its own bundled Qt, avoiding system Qt ABI mismatch warnings)
+    - `inir-accel 0.1.13` → `~/.local/share/inir/accel/current`
+  - **Tarball layout trap**: Both `qs-rs` and `inir-accel` release tarballs contain a single top-level directory (`qs-rs-0.1.21-x86_64/` and `inir-accel-0.1.13-x86_64/`); extract with `--strip-components=1` (or flatten) so `runtime/current/bin/qs` and `accel/current/inir-accel` resolve directly.
+  - **Process name change (G-07 risk)**: `inir-cli` launches the runtime binary as `.../inir-shell -n -d -p ~/.config/quickshell/inir` rather than `qs`/`quickshell`. Added `inir-shell` matching to `kill_inir_all()`, the already-running check in `apply_inir()`, and `--ensure-running` in `dusky_shell_switch.sh`.
+  - **External theming lockdown (I-05 equivalent)**: Disabled all `appearance.wallpaperTheming.enable*` booleans in `~/.config/inir/config.json` so `inir-accel applycolor-native` never overwrites Dusky's Matugen/GTK/app themes.
+  - **Reapplied Dusky patches**:
+    - Base (`~/.config/quickshell/inir/`): `services/AppSearch.qml`, `services/TaskbarApps.qml` (I-03 guards), `modules/common/functions/Session.qml`, `modules/shared/lock/Lock.qml` (I-04), `modules/shared/background/Background.qml`, `modules/shared/wallpaperSelector/WallpaperSelectorRouter.qml`, and `scripts/inir` (intercept wallpaper IPC → `/usr/bin/skwd-wall-v2`).
+    - Plugins (`~/.local/share/inir/plugins/`): `iris/background/IrisBackground.qml` (`externalWallpaper: true`), `iris/background/IrisDesktopActions.qml`, `iris/bar/island/IslandDesktopPage.qml`, `iris/settings/IrisWallpaperCard.qml`, `waffle/background/WaffleBackground.qml` (`showInternalStaticWallpaper: false`), `ii/barM3/UtilButtons.qml`, `ii/controlPanel/WallpaperSection.qml`, `nihil/background/NihilDesktopMenu.qml`, and `nihil/state/NihilState.qml` (all wired to `/usr/bin/skwd-wall-v2`).
+
+### Verification
+```bash
+inir version
+inir hub list --installed
+~/user_scripts/hypr/dusky_shell_switch.sh iris
+~/user_scripts/hypr/dusky_shell_switch.sh ii
+~/user_scripts/hypr/dusky_shell_switch.sh waffle
+inir logs | tail -n 30
+```
+
+---
+
 ## Diagnostic Guide for AI Agents
 
 When working with iNiR:

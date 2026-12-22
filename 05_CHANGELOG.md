@@ -4,6 +4,151 @@ This document records all modifications made to establish the standalone Dusky L
 
 ---
 
+### [2026-12-22 11:28] Serpantinum 2.7.4 & iNiR 3.2.1 Upstream Upgrades + Matugen Passive Sync Fix (S-15, S-16, I-06)
+- **Target**: Upgrade Serpantinum (`2.3.0 → 2.7.4`) and iNiR (`2.33.0 → 3.2.1`) while preserving all Dusky patches and leaving `skwd-mini` untouched.
+- **Backup**: Full pre-upgrade snapshot saved to `~/.config/dusky_multishell_backups/pre_upgrade_20261222/`.
+- **Serpantinum (`6e6d8319`, `2.7.4`)**:
+  - Installed SHA256-verified Rust daemons to `~/.local/bin/`: `serpantinum-core 0.12.0`, `serpantinum-audio 0.4.2`, `serpantinum-gamma 0.7.1`.
+  - Deployed `src/quickshell`, `src/assets`, `src/scripts`, `version.txt`, and `bin/serpantinum{,d}` (preserving `~/.config/quickshell/inir/`).
+  - Adapted `bin/serpantinum{,d}` and `scripts/caching.sh` to Dusky's root `~/.config/quickshell/Shell.qml` layout, keeping the S-06 respawn loop.
+  - Hooked `HyprlandState` into `Compositor.qml` and `DockWindowState.qml` (S-09/S-13), guarded `WallpaperEngine` + kept `desktop-backdrop`, wired `DesktopMenu.qml` → `/usr/bin/skwd-wall-v2`, reapplied S-01 (`Clipboard.qml`), S-07 (`Updater.qml`/`AboutTab.qml`), S-14 (`NotificationManager.qml`), and S-15 (`ThemeBackend.qml` + `duskyBlurWatcher`, `ThemeTabState.qml`).
+- **iNiR (`519af9909`, `3.2.1`)**:
+  - Installed SHA256-verified prebuilts from `sdata/prebuilt.json`: `inir-cli 0.2.31`, `qs-rs 0.1.21`, `inir-accel 0.1.13` (flattened top-level archive directories).
+  - Deployed iNiR 3.2.1 runtime payload to `~/.config/quickshell/inir/`, installed `ii 2.36.40`, `iris 2.33.181`, `waffle 2.34.55`, and `nihil 1.4.7` from `inir-hub`, updated `~/.config/inir/version.json` to `3.2.1`.
+  - Disabled all `appearance.wallpaperTheming.enable*` flags in `~/.config/inir/config.json` (I-05 lockdown for `inir-accel applycolor-native`).
+  - Reapplied I-03/I-04 and `skwd-wall-v2` pass-through/launcher patches across base and `ii`/`iris`/`waffle`/`nihil` hub plugins, plus wallpaper IPC intercept in `scripts/inir`.
+- **Matugen & Switcher Fixes**:
+  - Restored `[templates.serpantinum_quickshell]`, `[templates.serpantinum_wallpaper]`, `[templates.shell_switcher]`, and `[templates.inir_quickshell]` in `~/.config/matugen/config.toml` and `bundle/templates/matugen_config_snippet.toml` (updating `shell.qml` → `Shell.qml`, symlink-safe `qs_matugen_colors.json`, env-safe quoting).
+  - Updated `~/user_scripts/hypr/dusky_shell_switch.sh` (and `bundle/scripts/`) to match `inir-shell` (eliminates ghost shells on iNiR 3.x) and stop `serpantinum-audio` when leaving Serpantinum.
+  - Updated `~/user_scripts/hypr/smart_sidebar.sh` (and `bundle/scripts/`) to call `Shell.qml`.
+- **Verification**:
+  - `iris`, `ii`, and `waffle` all load cleanly on `qs-rs 0.1.21` + `inir-accel 0.1.13` with zero QML errors (366 MB RSS on `iris`).
+  - Switching `waffle → serpantinum` leaves 0 `inir-shell` processes.
+  - Serpantinum 2.7.4 boots with zero QML errors/binding loops, preserves Matugen palette (`#120d07` / `#f3bd6e` matching `dusky.json`), passes S-02 (`wallpaper` string), S-13 (`smartAutohide: true`), and S-14 (OSD notification suppressed).
+- **Docs Updated**: `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`, `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md`, `inir/troubleshooting/00_INIR_ISSUE_TRACKER.md`, `inir/troubleshooting/01_INIR_ISSUES_AND_FIXES.md`, `troubleshoot/00_MASTER_ISSUE_TRACKER.md`, `bundle/scripts/{dusky_shell_switch.sh,smart_sidebar.sh}`, `bundle/templates/matugen_config_snippet.toml`, `05_CHANGELOG.md`.
+
+---
+
+### [2026-12-13 17:55] Skwd Mini Build, Multi-Shell Integration & Conflict-Free Keybinds
+- **Target**: Integrate `skwd-mini` (Rust desktop shell) into the Dusky Multi-Shell ecosystem without committing original `skwd-mini` source files
+- **Files Modified on Live System**:
+  - Built & installed `skwd-mini` (`./install.sh --no-services`) into `~/.local/lib/skwd-mini/` and `~/.local/bin/skwd-*` (`mbedtls` installed).
+  - `~/user_scripts/hypr/dusky_shell_switch.sh`:
+    - Added `kill_skwd_mini_all()` (masks `skwd-mini-notify.service`, stops all `skwd-mini*` services, cleans stray `skwd-mini` processes while preserving `skwd-walld`/`skwd-wall-still`).
+    - Added `apply_skwd_mini()` (masks `mako.service`, stops Dusky/Serpantinum/iNiR, unmasks `skwd-mini-notify.service`, starts `skwd-mini.service`, `skwd-mini-notify.service`, `skwd-mini-tray.service`, `skwd-mini-mail.service`, and weather timer).
+    - Added `--skwd-mini`, `--toggle`, `--autostart`, and `--ensure-running` support.
+  - `~/user_scripts/hypr/dusky_shell_switcher.py`: Added `Skwd Mini` as `[6]` in GUI switcher.
+  - `~/user_scripts/hypr/smart_{launcher,control_center,lock,sidebar,clipboard}.sh`: Added `skwd-mini` dispatch cases.
+  - `~/.config/hypr/edit_here/source/keybinds.lua`: Safely merged conflict-free `skwd-mini` keybinds (`ALT+9` `smart_bar_toggle.sh`, `SUPER+ALT+SPACE` `smart_panel.sh`, `SUPER+SHIFT+E` `skwd-files-mini`, `SUPER+ALT+SHIFT+P` `skwd-mini-nowplaying`) while restoring all stock Dusky binds (`SUPER+A`, `SUPER+D`, `SUPER+Y`, `SUPER+SHIFT+S`, `SUPER+ALT+S`).
+  - `~/user_scripts/hypr/smart_control_center.sh`: Routed `SUPER+SPACE` in `skwd-mini` to `skwd-settings-mini --toggle`.
+  - `~/user_scripts/hypr/smart_bar_toggle.sh` & `smart_panel.sh` (Created): Dynamic per-shell bar toggle and control panel dispatchers.
+  - `~/.config/matugen/templates/skwd-mini-colors.json` & `~/.config/matugen/config.toml`: Added `[templates.skwd_mini]` outputting to `~/.cache/skwd/colors.json`, and configured `theme.palette_file` in `~/.config/skwd-mini/settings.json` for live Matugen theming.
+  - Local `skwd-mini` source patches rebuilt via `./install.sh --no-services`:
+    - `notifications/src/{state,server}.rs`: Fixed `replaces_id` across D-Bus senders (stops `dusky_recorder.sh` blinking spam) and added `x-canonical-private-synchronous` support (coalesces rapid volume/brightness steps in-place without history spam).
+    - `bar/src/model.rs`: Switched bar clock to 12-hour `AM`/`PM` format.
+    - `kit/src/wayland.rs` + `bar`, `bar/popup`, `launcher`, `settings`: Added `CursorShapeManager` (`pointer_events_cursor!`) to set `Shape::Default` on `PointerEventKind::Enter`, fixing invisible cursor on Hyprland.
+    - `bar/src/popup/mod.rs`: Fixed `--popup notifications --toast` ignoring `~/.config/skwd-mini/settings.json` and `theme.palette_file` (purple fallback) by falling back to `skwd_mini_kit::settings::present_default()`.
+    - `kit/src/google.rs`, `settings/src/host.rs`, & `settings/src/ui.rs`: Fixed severe Bar category lag (~400ms/frame -> <3ms/frame): `google::stored()` no longer sleeps `TORN_PAUSE` (100ms × 2–4 calls/frame) when `google-tokens.json` does not exist; `host.rs` changed `matches!(self.settings.section, 1 | 2)` to `specialized::DISPLAY_SECTION | specialized::CURSOR_SECTION` (`2 | 3`); and `ui.rs` added a single-pass fast path in `draw_patches` when `patches.len() > 2`.
+    - `bar/src/hypr_watch.rs`, `bar/src/workspaces.rs`, `bar/src/{bars,lockbar,render,config,model,session,usage,widget,main}.rs`, `settings/src/{model,schema}.rs`, & `kit/src/settings.rs`: Added center Hyprland workspace widget across all bar styles with music hover-reveal swap, click/scroll workspace switching, Control Center `BAR > Workspaces` controls (`enabled`, `style`, `music_mode`, `show_empty`, `count`), `BAR > Layout > Font strength` slider (`0–100%` multi-tap bolding), `BAR > Layout > Font size` slider (`8.0–18.0 px`), and `temp` (CPU temperature) bar widget (`bar.temp` / `bar.widgets.temp.mouseover`).
+    - `nowplaying/src/{main.rs,host.rs,lyrics.rs,text.rs,music.rs,playing.rs,scene.rs,view.rs}` & `nowplaying/src/music/{layout.rs,paint.rs,lyrics_view.rs}`: Added Matugen-themed `Lyrics` tab (`--lyrics`) to `skwd-mini-nowplaying`, centered synced karaoke lyrics stage below the controls in the `Playing` overlay (`SUPER + ALT + SHIFT + P`) with `OVERSHOOT` spring bounce, ambient Matugen glow, click-to-seek, and a fullscreen `layer::Dim` (`0xb000_0000`) click-to-dismiss backdrop.
+  - `~/.config/matugen/config.toml`: Guarded `makoctl reload` with `pgrep -x mako >/dev/null` to eliminate the 25s D-Bus timeout when `skwd-mini-notify` is active (cuts Matugen theme application from ~27.5s to ~3.2s).
+  - `~/.config/hypr/hypridle.conf`, `~/user_scripts/hypr/smart_lock.sh`, & `bundle/scripts/smart_lock.sh`: Routed `hypridle` `lock_cmd` (`before_sleep_cmd = loginctl lock-session`, idle timeout, and lid close) to `smart_lock.sh` with duplicate-lock guards so sleep/suspend/hibernate always opens the active shell's lockscreen (`skwd-mini-lock`, `serpantinum`, `inir`, or `hyprlock`).
+  - `~/user_scripts/hypr/smart_clipboard.sh` & `bundle/scripts/smart_clipboard.sh`: Restored `SUPER+V` to use Dusky's dedicated clipboard launcher (`terminal_clipboard.sh` / `rofi_clipboard.sh`) when `skwd-mini` is active instead of `skwd-launcher-mini`.
+- **Files Modified in Guide Repo**:
+  - `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` (Created): Full build, switcher, notification isolation, keybind, and verification guide (notes that original `skwd-mini` files are omitted and AI agents must ask the user where their source resides).
+  - `bundle/templates/skwd_mini_keybinds_snippet.lua` (Created): Conflict-free Hyprland Lua keybind snippet.
+  - `bundle/scripts/`: Synced `dusky_shell_switch.sh`, `dusky_shell_switcher.py`, and `smart_*.sh`.
+  - `PROMPT_FOR_AI_AGENTS.md`, `00_MASTER_INDEX.md`, `01_UNIVERSAL_SWITCHER_ENGINE.md`, `05_CHANGELOG.md`: Updated for `skwd-mini`.
+
+---
+
+### [2026-11-24 19:10] OSD Sound Chime & Notification Spam Suppression (S-14)
+- **Target**: Redundant Notification Popups, Alert Sound Dings (`Sine.wav`), and History Clutter during Volume/Brightness Adjustments
+- **Files Modified in Live Shell & System**:
+  - `~/user_scripts/mako_osd/osd_router/osd_router.sh`:
+    - Added `is_quickshell_shell()` helper checking `${XDG_STATE_HOME:-$HOME/.local/state}/dusky/active_shell` and Quickshell process signatures.
+    - Suppressed `notify()` and `publish_state()` execution when Quickshell (`serpantinum` or `inir`) is running. Hardware changes still apply instantly via `wpctl` and `/sys/class/backlight`, while avoiding redundant D-Bus `notify-send` dispatches.
+  - `~/.config/quickshell/notifications/NotificationManager.qml`:
+    - Added ingress filtering in `NotificationServer.onNotification` to immediately dismiss and discard synthetic OSD notifications (`rawAppName === "osd" || rawAppName === "sys-osd"` or summaries starting with `volume:`, `brightness:`, `kbd brightness:`, `audio muted`).
+    - Eliminates popup notification cards, notification chime sound playback (`Sine.wav`), and notification history spam when volume or brightness is adjusted.
+- **Files Modified in Guide Repo**:
+  - `bundle/scripts/osd_router.sh` (Created/Updated): Bundled shell-aware OSD router.
+  - `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`: Added `S-14` and regression test command.
+  - `troubleshoot/00_MASTER_ISSUE_TRACKER.md`: Added `S-14`.
+  - `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md`: Detailed diagnostic, root cause, code diff, and verification matrix for `S-14`.
+  - `05_CHANGELOG.md`: Added audit record.
+  - `PROMPT_FOR_AI_AGENTS.md`: Added `S-14` instructions.
+
+---
+
+### [2026-11-19 09:00] Dock Smart Autohide Restoration on Hyprland 0.57.2 (S-13)
+- **Target**: Serpantinum Dock Smart Autohide & Hyprland 0.57.2 Toplevel Mapping Fix
+- **Files Modified in Live Shell & System**:
+  - `~/.config/quickshell/singletons/system/HyprlandState.qml`:
+    - Added `property bool hasFullscreen: false` property.
+    - Added real-time event parsing for `fullscreen>>` lines from `hypr_event_stream.py`.
+    - Polled `d.hasfullscreen` in `activeWsPoller` (`hyprctl activeworkspace -j`).
+  - `~/.config/quickshell/dock/DockWindowState.qml`:
+    - Bound `activeIndex` to `HyprlandState.activeIndex`.
+    - Added reactive `Connections` to `HyprlandState` (`onActiveWorkspaceChanged`, `onWorkspacesUpdated`, `onClientsUpdated`).
+    - Replaced Quickshell C++ `ws.toplevels.values.length` with `HyprlandState.isOccupied(activeIndex)`.
+    - Bound `isHyprlandFullscreen` to `isHyprland && HyprlandState.hasFullscreen`.
+    - Retained `property bool isHyprland` as a mutable property to fix `TypeError: Cannot assign to read-only property` from `DockWindow.qml:247`.
+  - `~/.config/quickshell/singletons/system/hypr_event_stream.py`:
+    - Added Linux parent death signal (`PR_SET_PDEATHSIG` / `SIGTERM`) and parent-PID check (`os.getppid() == 1`) to eliminate orphaned event streamer processes when Quickshell restarts.
+  - `~/user_scripts/hypr/dusky_shell_switch.sh`:
+    - Added `pkill -9 -f "hypr_event_stream.py"` to `kill_serpantinum_all`.
+- **Files Modified in Guide Repo**:
+  - `bundle/scripts/dusky_shell_switch.sh`: Synced `hypr_event_stream.py` process cleanup.
+  - `bundle/scripts/sync_wallpaper.sh`: Synced multi-monitor wallpaper cache population.
+  - `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`: Added `S-13` and verification test.
+  - `troubleshoot/00_MASTER_ISSUE_TRACKER.md`: Added `S-13`.
+  - `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md`: Detailed diagnostic, root cause, code diff, and verification matrix for `S-13`.
+  - `05_CHANGELOG.md`: Added audit record.
+  - `PROMPT_FOR_AI_AGENTS.md`: Added `S-13` smart autohide repair instructions.
+
+---
+
+### [2026-11-18 22:15] Python 3.15 & Hyprland 0.57.2 Serpantinum Overhaul & Resiliency Patch (S-09 through S-12)
+- **Target**: Python 3.15 Compatibility, Hyprland 0.57.2 IPC Schema & Lua Syntax Overhaul, Shortcut Restoration
+- **Files Modified in Live Shell & System**:
+  - `~/.config/quickshell/singletons/system/hypr_event_stream.py` (Created):
+    - Real-time zero-dependency Python 3.15 streaming bridge to Hyprland's `.socket2.sock`.
+    - Auto-reconnecting socket reader that outputs Hyprland workspace and window events with sub-millisecond latency.
+  - `~/.config/quickshell/singletons/system/HyprlandState.qml` (Created):
+    - Ground-truth state singleton registered in `qmldir`: `singleton HyprlandState 1.0 singletons/system/HyprlandState.qml`.
+    - Solved Hyprland 0.57.2 empty workspace names bug (`workspace.name = ""`) by maintaining authoritative `occupiedMap` from `hyprctl workspaces -j` and real-time active workspace tracking.
+    - Added strict Hyprland 0.57.2 Lua table dispatches for workspace switching (`hl.dsp.focus({ workspace = <id> })`), window focusing, and window closing.
+  - `~/.config/quickshell/qmldir`:
+    - Registered `HyprlandState` singleton.
+  - `~/.config/quickshell/bar/faces/workspaces/WorkspacesFace.qml`:
+    - Integrated `HyprlandState.isOccupied(index)` and `HyprlandState.activeIndex`.
+    - Fixed workspace pill numbering and empty workspace hiding under Hyprland 0.57.2.
+    - Switched workspace scroll wheel and click actions to `HyprlandState.focusWorkspace(index)`.
+  - `~/.config/quickshell/bar/faces/workspaces/NumbersFace.qml` & `PillsFace.qml`:
+    - Bound `shownIndices` and `targetStart` to `HyprlandState.occupiedRevision` for instantaneous reactive redraws.
+  - `~/.config/quickshell/singletons/system/WindowTracker.qml`:
+    - Overhauled `_collectHyprlandWindows()` to prioritize `HyprlandState.clients`. Windows on workspaces 2 through 10 now report their true workspace index instead of all collapsing into workspace 1.
+    - Updated `_focusHyprland` and `_closeHyprland` to route through `HyprlandState` Lua table dispatchers.
+  - `~/.config/quickshell/quickactions/actions/Dock.qml`:
+    - Replaced obsolete/missing call to `applauncher/app_fetcher.py` with direct bindings to `Config.rawSettings.dock.apps` + Quickshell's `DesktopEntries` model and launch logging via `launcher/app_rank.py`.
+  - `~/.config/quickshell/clipboard/Clipboard.qml`:
+    - Moved `Keys.onEscapePressed` inside `Item { id: container }`, permanently eliminating the Qt warning `Could not attach Keys property to: Clipboard... is not an Item`.
+  - `~/user_scripts/hypr/sync_wallpaper.sh`:
+    - Hardened wallpaper cache synchronization to populate `~/.cache/current_wallpaper`, `current_wallpaper.png`, and `current_wallpaper_<monitor>.png` for all active monitors, eliminating WallpaperBlur and lockscreen file read warnings.
+  - `~/.config/hypr/edit_here/source/keybinds.lua`:
+    - Safely re-merged smart dispatchers using `safe_config_merger.py --merge` to restore `SUPER + ESC` (Quickactions sidebar), `SUPER + V` (Clipboard), `ALT + SPACE` (Launcher), and `SUPER + SPACE` (Control Center) following the 2026-11-06 backup wipeout.
+  - Python 3.15 Environment:
+    - Installed Python 3.15 wheels for missing user libraries: `psutil`, `jeepney`, `requests`, `pyyaml`, `setproctitle`.
+    - Stopped and disabled runaway crashing service `dusky_quickpanal.service`.
+- **Files Modified in Guide Repo**:
+  - `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`: Added `S-09`, `S-10`, `S-11`, and `S-12`.
+  - `troubleshoot/00_MASTER_ISSUE_TRACKER.md`: Added `S-09`, `S-10`, `S-11`, and `S-12`.
+  - `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md`: Detailed diagnostics, root causes, architecture diagrams, and test commands for `S-09` through `S-12`.
+  - `05_CHANGELOG.md`: Added audit record.
+
+---
+
 ### [2026-10-31 10:45] Upstream Serpantinum 2.3.1 Merge & Updater Neutralization (S-07 & S-08)
 - **Target**: Upstream Serpantinum 2.3.1 Synchronization & Accidental Overwrite Defense
 - **Files Modified in Live Shell**:

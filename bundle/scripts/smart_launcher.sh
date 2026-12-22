@@ -8,6 +8,9 @@ case "$ACTIVE_SHELL" in
     inir*)
         exec inir overview toggle
         ;;
+    skwd-mini)
+        exec "$HOME/.local/bin/skwd-launcher-mini" --toggle
+        ;;
     *)
         pkill -x rofi 2>/dev/null || true
         exec dusky-run rofi -show drun

@@ -3,10 +3,13 @@ ACTIVE_SHELL="$(cat "$HOME/.local/state/dusky/active_shell" 2>/dev/null || echo 
 
 case "$ACTIVE_SHELL" in
     serpantinum)
-        exec quickshell -p "$HOME/.config/quickshell/shell.qml" ipc call floating toggle
+        exec quickshell -p "$HOME/.config/quickshell/Shell.qml" ipc call floating toggle
         ;;
     inir*)
         exec inir sidebarRight toggle
+        ;;
+    skwd-mini)
+        exec "$HOME/.local/bin/skwd-mini" --socket "${XDG_RUNTIME_DIR:-/run/user/$UID}/skwd-mini-bar/control.sock" --send '{"popup":"power"}'
         ;;
     *)
         # Dusky native: leave fullscreen

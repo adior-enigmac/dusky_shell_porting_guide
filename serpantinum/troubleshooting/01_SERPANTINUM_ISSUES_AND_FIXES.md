@@ -422,6 +422,353 @@ qs list --all
 
 ---
 
+## S-09: Hyprland 0.57.2 Empty Workspace Names & Lua Dispatch Syntax Overhaul
+
+* **Status:** `[FIXED]`
+* **Severity:** Critical (Core Navigation & Window Tracking Breakage)
+* **Affected Components:** `singletons/system/HyprlandState.qml`, `singletons/system/hypr_event_stream.py`, `WorkspacesFace.qml`, `NumbersFace.qml`, `PillsFace.qml`, `WindowTracker.qml`, `qmldir`
+* **Symptoms:**
+  - Bar workspace counter completely broke (only workspace 1 or active workspace displayed; other occupied workspaces vanished when `"hideEmptyWorkspaces": true`).
+  - Switching workspaces via scroll wheel or click failed or threw Lua syntax errors (`error: 3 [string "return hl.dispatch(workspace 1)"]:1: ')' expected near '1'`).
+  - Running app dot indicators in the dock failed to match windows on workspaces 2 through 10 (all windows were incorrectly attributed to workspace 1).
+  - Focusing windows by clicking running apps in the dock failed.
+
+### Root Cause Analysis
+1. **Hyprland 0.57.2 JSON Schema Breaking Change:**
+   On Hyprland 0.57.2 (released November 2026), the JSON representation of normal unnamed workspaces was changed:
+   - Prior to 0.57.2: `workspace.name` was populated with the string ID (e.g., `{"id": 2, "name": "2"}`).
+   - Hyprland 0.57.2: `workspace.name` is now empty string `""` by default (`{"address": "2", "id": 2, "type": "normal", "name": ""}`).
+   - Quickshell's internal C++ Hyprland plugin (`Quickshell.Hyprland`) keyed workspaces internally by `name`. Because `name` was `""` for all numbered workspaces, all windows were erroneously grouped into a single workspace (id 1). Workspaces 2..N reported `toplevels.values.length == 0`.
+2. **Hyprland 0.57.2 Strict Lua Dispatch Evaluation:**
+   Hyprland 0.57.2 evaluates all socket dispatch requests through its embedded Lua engine. Legacy legacy command strings like `dispatch workspace 1` or `dispatch focuswindow 0x...` cause Lua syntax errors. Hyprland now requires strict Lua table calls: `hl.dsp.focus({ workspace = <id> })` and `hl.dsp.focus({ window = "address:0x..." })`.
+
+### Solution Architecture: Dedicated `HyprlandState` Singleton
+To permanently insulate Serpantinum from upstream C++ plugin lag and Hyprland IPC shifts, a dedicated native bridge was built following the proven `MangoState` and `NiriState` architecture:
+1. **Real-Time Event Streamer (`singletons/system/hypr_event_stream.py`):**
+   - High-performance, zero-dependency Python script using standard library `socket`.
+   - Connects to `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock`.
+   - Streams event lines (`workspace>>`, `focusedmon>>`, `activewindowv2>>`, `openwindow>>`, `closewindow>>`) directly to stdout with auto-reconnect.
+2. **Hyprland State Singleton (`singletons/system/HyprlandState.qml`):**
+   - Registered in `qmldir`: `singleton HyprlandState 1.0 singletons/system/HyprlandState.qml`.
+   - Subscribes to `hypr_event_stream.py` via `Process` + `SplitParser`.
+   - Reacts instantly to `workspace>>ID` and `focusedmon>>MON,ID` by updating `activeWorkspaceId` and `activeIndex`.
+   - Debounces window lifecycle events (35ms) to refresh ground-truth `hyprctl workspaces -j` and `hyprctl clients -j`.
+   - Populates `occupiedMap` (`{ [wsIndex]: true }`) directly from workspaces with `windows > 0`.
+   - Provides strict Lua dispatches: `focusWorkspace(index)`, `focusWindow(addr)`, and `closeWindow(addr)`.
+3. **Workspace Faces Integration (`WorkspacesFace.qml`, `NumbersFace.qml`, `PillsFace.qml`):**
+   - `isOccupied(index)` queries `HyprlandState.isOccupied(index)`.
+   - `activeIndex` binds directly to `HyprlandState.activeIndex`.
+   - `focusWorkspace(index)` delegates to `HyprlandState.focusWorkspace(index)`.
+   - `shownIndices` and `targetStart` depend on `HyprlandState.occupiedRevision` for instantaneous reactive redraws.
+4. **Window Tracker Overhaul (`WindowTracker.qml`):**
+   - `_collectHyprlandWindows()` prioritizes `HyprlandState.clients`. Every window now carries its true `workspace` index (`c.workspace.id - 1`), `address`, `title`, and `focused` state (`c.focusHistoryID === 0`).
+   - `_focusHyprland(win)` delegates directly to `HyprlandState.focusWindow(win.nativeId)`.
+
+### Verification
+```bash
+# Verify hypr_event_stream is running under Python:
+pgrep -f "hypr_event_stream.py"
+# Expected: Returns active process PID.
+
+# Test Lua dispatch over Hyprland socket:
+python3 -c "import os, socket; s=socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); s.connect(f'{os.environ[\"XDG_RUNTIME_DIR\"]}/hypr/{os.environ[\"HYPRLAND_INSTANCE_SIGNATURE\"]}/.socket.sock'); s.sendall(b'dispatch hl.dsp.focus({ workspace = 1 })'); print(s.recv(1024))"
+# Expected: b'ok'
+```
+
+---
+
+## S-10: Python 3.15 Early Upgrade Compatibility & C-Extension Wheel Provisioning
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Crash Loop & Missing Distro Site-Packages)
+* **Affected Components:** `/usr/local/bin/python3`, `focus_daemon.py`, `idle_helper.py`, `dusky_shell_switcher.py`, `dusky_quickpanal.service`
+* **Symptoms:**
+  - Upgrading to Python 3.15 (`/usr/local/bin/python3` -> 3.15.2) caused system site-packages located in `/usr/lib/python3.14/site-packages` to become invisible to user scripts.
+  - `idle_helper.py` failed with `ModuleNotFoundError: No module named 'jeepney'`.
+  - Scripts relying on process inspection failed with `ModuleNotFoundError: No module named 'psutil'`.
+  - A runaway orphaned systemd user unit `dusky_quickpanal.service` was stuck in an infinite restart loop (2,100+ restart attempts) because `/home/ubaid/user_scripts/dusky_system/quickpanal/dusky_quickpanal.py` did not exist.
+
+### Root Cause Analysis
+Arch Linux system packages install Python C-extensions and modules into `/usr/lib/python3.14/site-packages`. When the user compiles or installs a bleeding-edge Python version to `/usr/local/bin/python3` that becomes the default `python3` in `$PATH`, standard distro libraries (`psutil`, `jeepney`, `requests`, `pyyaml`, `setproctitle`) must be provisioned in the Python 3.15 site-packages environment.
+
+### Solution
+1. **Killed and Disabled Runaway Service:**
+   ```bash
+   systemctl --user stop dusky_quickpanal.service
+   systemctl --user disable dusky_quickpanal.service
+   ```
+2. **Provisioned Python 3.15 Dependencies:**
+   Built and installed user wheels for Python 3.15 via pip:
+   ```bash
+   /usr/local/bin/python3 -m pip install --user psutil jeepney requests pyyaml setproctitle
+   ```
+3. **Hardened Serpantinum Python Scripts:**
+   - Verified that `focus_daemon.py`, `get_stats.py`, `clip_fetcher.py`, and `app_rank.py` use only Python standard library modules (`os`, `sys`, `socket`, `sqlite3`, `json`, `time`, `re`, `fcntl`).
+   - Verified all Serpantinum helper daemons launch cleanly without warnings under Python 3.15.
+
+---
+
+## S-11: Multi-Shell Hyprland Keybindings Restoration & `SUPER + ESC` Fix
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Shortcut Breakage)
+* **Affected Components:** `~/.config/hypr/edit_here/source/keybinds.lua`, `smart_sidebar.sh`, `safe_config_merger.py`
+* **Symptoms:**
+  - Pressing `SUPER + ESC` did nothing or un-fullscreened windows instead of opening the Serpantinum Quickactions sidebar.
+  - `SUPER + V` (Clipboard), `ALT + SPACE` (Launcher), and `SUPER + SPACE` (Control Center) bypassed the shell-aware smart scripts and launched Dusky native fallbacks.
+
+### Root Cause Analysis
+During a system update on 2026-11-06, a Hyprland configuration backup was created (`hyprland-057-backup-20261106-131624-675155`), which restored stock Dusky keybindings in `~/.config/hypr/source/keybinds.lua` and omitted the multi-shell smart dispatchers in `~/.config/hypr/edit_here/source/keybinds.lua`. Specifically, line 729 bound `SUPER + Escape` to `hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" })`.
+
+### Solution
+1. **Automated Safe Merger Execution:**
+   Executed `safe_config_merger.py --merge` to atomically inject the template snippet (`hyprland_keybinds_snippet.lua`) into the user overlay file `~/.config/hypr/edit_here/source/keybinds.lua`.
+2. **Keybinding Unbinding Safety:**
+   The snippet explicitly calls `pcall(hl.unbind, "SUPER + ESCAPE")` and `pcall(hl.unbind, "SUPER, ESCAPE")` before binding `smart_sidebar.sh` with `submap_universal = true`, `allow_input_capture = true`, and `dont_inhibit = true`.
+3. **Config Reload:**
+   Reloaded Hyprland configuration via `hyprctl reload`. Verified via `hyprctl binds -j` that `SUPER + ESCAPE` is mapped to `arg: 108` (`smart_sidebar.sh`).
+
+---
+
+## S-12: Dock Obsolete Script Call, Clipboard Keys Warning & Wallpaper Cache Sync
+
+* **Status:** `[FIXED]`
+* **Severity:** Medium (Warning Cleanups & Visual Reliability)
+* **Affected Components:** `quickactions/actions/Dock.qml`, `Clipboard.qml`, `~/user_scripts/hypr/sync_wallpaper.sh`
+* **Symptoms:**
+  - `quickactions/actions/Dock.qml` attempted to execute `python3 ~/.config/quickshell/applauncher/app_fetcher.py`, which did not exist (generating silent process exit warnings).
+  - Quickshell logged `WARN: Could not attach Keys property to: Clipboard... is not an Item` on every startup.
+  - `WallpaperBlur.qml` and `LockBackdrop.qml` logged missing file warnings for `~/.cache/serpantinum/wallpaper/current_wallpaper_eDP-1.png`.
+
+### Solution
+1. **Quickactions Dock App Binding (`quickactions/actions/Dock.qml`):**
+   Replaced the obsolete `app_fetcher.py` process call with direct bindings to `Config.rawSettings.dock.apps` and Quickshell's built-in `DesktopEntries` model. Added application launch logging through `launcher/app_rank.py`.
+2. **Clipboard Keys Property Placement (`Clipboard.qml`):**
+   Moved `Keys.onEscapePressed` from the root `PanelWindow` (which is not a QQuickItem) into the inner `Item { id: container }` with `focus: clipboardWindow.isVisible`. Eliminates the QML attachment warning.
+3. **Wallpaper Cache Synchronization (`~/user_scripts/hypr/sync_wallpaper.sh`):**
+   Updated `sync_wallpaper.sh` to copy the synchronized wallpaper to:
+   - `~/.cache/current_wallpaper`
+   - `~/.cache/serpantinum/wallpaper/current_wallpaper.png`
+   - `~/.cache/serpantinum/wallpaper/current_wallpaper_<monitor>.png` for every active monitor returned by `hyprctl monitors -j`.
+   Touched `~/.cache/serpantinum/wallpaper/history.txt` to eliminate FileView warning.
+
+---
+
+## S-13: Dock Smart Autohide Failing on Hyprland 0.57.2
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Window Obscuration / Smart Autohide Inoperative)
+* **Affected Components:** `~/.config/quickshell/dock/DockWindowState.qml`, `~/.config/quickshell/singletons/system/HyprlandState.qml`, `~/.config/quickshell/dock/DockWindow.qml`
+* **Symptoms:**
+  - In `~/.config/serpantinum/settings.json`, `"dock": { "autohide": false, "smartAutohide": true, "exclusive": false }`.
+  - When applications or terminal windows were opened on the active workspace, the dock remained permanently rendered over the application windows instead of sliding down into the bottom margin.
+  - Hovering the edge or leaving the edge did not trigger hiding because `effectiveAutohide` was stuck at `false`.
+  - The dock only hid if manual `autohide: true` was forced in settings, breaking the smart autohide UX (where the dock stays visible on clean desktops but hides when windows are present).
+
+### Root Cause Analysis
+In `dock/DockWindowState.qml`, the dock autohide state machine is governed by:
+```qml
+readonly property bool effectiveAutohide: smartAutohide ? isWorkspaceBusy : autohide
+```
+And `isWorkspaceBusy` was queried directly against Quickshell's internal C++ Hyprland model:
+```qml
+readonly property bool isWorkspaceBusy: {
+    var ws = Hyprland.focusedWorkspace;
+    return (ws && ws.toplevels) ? ws.toplevels.values.length > 0 : false;
+}
+```
+In Hyprland 0.57.2:
+1. Unnamed workspaces report `name: ""` (empty string). Quickshell 0.3.2 C++ plugin fails to map client toplevels to unnamed workspaces, causing `ws.toplevels.values.length` to evaluate to `0` across all workspaces.
+2. `DockWindowState.qml` had no reactive connection to `HyprlandState` or IPC event streams.
+3. Because `isWorkspaceBusy` always returned `false`, `effectiveAutohide` evaluated to `false`.
+4. In `dock/DockWindow.qml`, `isRevealed` returns `true` whenever `!effectiveAutohide`, locking the dock permanently visible on top of applications.
+
+### Solution
+1. **Hyprland Fullscreen Tracking in `HyprlandState.qml`:**
+   Added `property bool hasFullscreen: false`. Captured `fullscreen>>` event notifications from `hypr_event_stream.py` and polled `d.hasfullscreen` in `activeWsPoller`.
+2. **DockWindowState Integration with HyprlandState (`dock/DockWindowState.qml`):**
+   - Bound `activeIndex` to `HyprlandState.activeIndex`:
+     ```qml
+     property int activeIndex: HyprlandState.activeIndex >= 0 ? HyprlandState.activeIndex : (isHyprland && Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id - 1 : ...)
+     ```
+   - Connected `HyprlandState` events directly to `configRevision`:
+     ```qml
+     Connections {
+         target: HyprlandState
+         function onActiveWorkspaceChanged() { configRevision++; }
+         function onWorkspacesUpdated() { configRevision++; }
+         function onClientsUpdated() { configRevision++; }
+     }
+     ```
+   - Rewrote `isWorkspaceBusy` to leverage ground-truth `HyprlandState.isOccupied(activeIndex)`:
+     ```qml
+     readonly property bool isWorkspaceBusy: {
+         var _occ = HyprlandState.occupiedRevision;
+         var _cls = HyprlandState.clientsRevision;
+         var _rev = configRevision;
+         if (isHyprland && activeIndex >= 0) {
+             return HyprlandState.isOccupied(activeIndex);
+         }
+         ...
+     }
+     ```
+   - Bound `isHyprlandFullscreen` to `isHyprland && HyprlandState.hasFullscreen`.
+   - Maintained `property bool isHyprland` as a mutable property so `DockWindow.qml` line 247 can assign to it without triggering `TypeError: Cannot assign to read-only property`.
+
+### Verification
+```bash
+# 1. Verify smart autohide setting:
+jq -e '.dock.smartAutohide == true' ~/.config/serpantinum/settings.json
+# Expected: Returns 0.
+
+# 2. Open an application on the active workspace:
+# Expected: Dock automatically slides down off-screen into bottom margin.
+
+# 3. Move cursor to bottom screen edge:
+# Expected: Dock smoothly animates upward into view.
+
+# 4. Move cursor away from bottom edge:
+# Expected: Dock counts down 1s grace period, then slides down off-screen.
+
+# 5. Switch to an empty workspace (0 open windows):
+# Expected: Dock remains visible and anchored at the bottom of the clean desktop.
+```
+
+---
+
+## S-14: Volume and Brightness Keys Triggering Redundant Notifications and Sound Effects
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Auditory & Visual Pollution)
+* **Affected Components:** `~/user_scripts/mako_osd/osd_router/osd_router.sh`, `~/.config/quickshell/notifications/NotificationManager.qml`, `~/.config/quickshell/popouts/Osd.qml`
+* **Symptoms:**
+  - Pressing hardware volume (`XF86AudioRaiseVolume`, `XF86AudioLowerVolume`), mute, or brightness keys (`XF86MonBrightnessUp`, `XF86MonBrightnessDown`) adjusted the value by 5%, but simultaneously triggered:
+    1. A loud notification alert chime (`Sine.wav`) on every single keypress.
+    2. A desktop notification card popping up at the top center of the screen on every click.
+    3. Multiple notification cards stacking up if keys were pressed rapidly.
+    4. Rapid flooding of the notification history in the Quickactions sidebar with redundant "Volume: 50%", "Volume: 55%", etc. entries.
+  - Serpantinum's dedicated native OSD widget (`popouts/Osd.qml`) was already active and displayed at the same time, resulting in two conflicting visual indicators.
+
+### Root Cause Analysis
+1. In `~/.config/hypr/source/keybinds.lua`, hardware media keys execute `~/user_scripts/mako_osd/osd_router/osd_router.sh --vol-up 5` (or `--bright-up 5`).
+2. `osd_router.sh` updates the PipeWire sink volume or display backlight, and then calls `publish_state()` -> `ui_worker()` -> `notify-send -a OSD -h string:x-canonical-private-synchronous:sys-osd ...`.
+3. In Dusky Native (Waybar + Mako), Mako renders this `notify-send` call as the desktop OSD because Waybar lacks an internal OSD daemon.
+4. In Serpantinum, Quickshell takes ownership of `org.freedesktop.Notifications` and simultaneously runs `OsdController.qml` (which observes PipeWire volume and backlight inotify changes natively, displaying `popouts/Osd.qml`).
+5. When `osd_router.sh` dispatched `notify-send -a OSD`, Quickshell's `NotificationServer` received it as a standard desktop notification:
+   - `NotificationManager.qml` inserted it into `popupsModel` and `historyModel`.
+   - `Notification.qml` evaluated `playPopupSound()`, playing `Sine.wav` on every click.
+   - Popups stacked on top of each other.
+
+### Solution
+1. **Shell-Aware Notification Suppression in `osd_router.sh` (`~/user_scripts/mako_osd/osd_router/osd_router.sh`):**
+   Added an active shell check function `is_quickshell_shell()`:
+   ```bash
+   is_quickshell_shell() {
+       local active_shell_file="${XDG_STATE_HOME:-$HOME/.local/state}/dusky/active_shell"
+       if [[ -f "$active_shell_file" ]]; then
+           local active_shell
+           active_shell=$(< "$active_shell_file")
+           active_shell=$(printf '%s' "$active_shell" | tr -d '[:space:]')
+           if [[ "$active_shell" == "serpantinum" || "$active_shell" == "inir" ]]; then
+               return 0
+           fi
+       fi
+       if pgrep -f "quickshell.*[sS]hell\.qml" >/dev/null 2>&1; then
+           return 0
+       fi
+       return 1
+   }
+   ```
+   Both `notify()` and `publish_state()` immediately return `0` when Quickshell is active. Hardware adjustments still execute instantly, but the unnecessary D-Bus `notify-send` invocation is skipped.
+2. **Ingress Filtering in `NotificationManager.qml` (`~/.config/quickshell/notifications/NotificationManager.qml`):**
+   Added an ingress guard in `NotificationServer.onNotification`:
+   ```qml
+   let rawAppName = (n.appName || "").trim().toLowerCase();
+   let summaryRaw = (n.summary || "").trim().toLowerCase();
+   let rawEntry = (n.desktopEntry || "").trim().toLowerCase();
+   if (rawAppName === "osd" || rawAppName === "sys-osd" || rawEntry === "osd" ||
+       summaryRaw.startsWith("volume:") || summaryRaw.startsWith("brightness:") ||
+       summaryRaw.startsWith("audio muted") || summaryRaw.startsWith("kbd brightness:")) {
+       if (typeof n.dismiss === "function") n.dismiss();
+       return;
+   }
+   ```
+   Ensures that any external script or background task attempting to send synthetic OSD notifications will not generate popups, sounds, or history clutter.
+
+### Verification
+```bash
+# 1. Press Volume Up/Down:
+~/user_scripts/mako_osd/osd_router/osd_router.sh --vol-up 5
+# Expected: Serpantinum native OSD pill appears smoothly; no notification popup appears; no Sine.wav sound plays.
+
+# 2. Test synthetic OSD notification suppression:
+notify-send -a OSD "Volume: 50%" && sleep 0.2 && hyprctl layers | grep qs-popups
+# Expected: Exit code 1 (no qs-popups layer surface).
+
+# 3. Test genuine application notification:
+notify-send -a "Discord" "New Message" "Hello world" && sleep 0.2 && hyprctl layers | grep qs-popups
+# Expected: Exit code 0 (notification popup displays normally).
+```
+
+---
+
+## S-15: Matugen Palette Desync & Internal Overwrite
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Theming Engine Regression)
+* **Affected Components:** `~/.config/matugen/config.toml`, `~/.local/state/serpantinum/qs_matugen_colors.json`, `~/.config/quickshell/singletons/theme/ThemeBackend.qml`, `~/.config/quickshell/guide/theme/ThemeTabState.qml`
+* **Symptoms:**
+  - Serpantinum remained stuck on a stale teal palette even though Matugen was selected in Settings and the system Matugen palette (`~/.config/matugen/generated/dusky.json`) was updated.
+  - Selecting **Matugen** in Serpantinum Settings or calling `ipc call theme reloadColors` overwrote `qs_colors.json` and `qs_matugen_colors.json` using Serpantinum's internal `scheme-tonal-spot` run on a stale wallpaper path.
+
+### Root Cause Analysis
+1. `~/.config/matugen/config.toml` had lost the `[templates.serpantinum_quickshell]` and `[templates.serpantinum_wallpaper]` blocks after a config update, so system Matugen runs never updated `qs_matugen_colors.json`, `qs_colors.json`, or `current_wallpaper`.
+2. `qs_matugen_colors.json` was symlinked to `qs_colors.json`, preventing independent caching of the latest Matugen palette when switching away from static presets.
+3. `ThemeBackend.updateColors()` and `ThemeTabState.applyPreset()` unconditionally called `Matugen.generate(...)`, overwriting system Matugen colors whenever the shell reloaded or switched back to Matugen.
+
+### Solution
+1. Restored `[templates.serpantinum_quickshell]`, `[templates.serpantinum_wallpaper]`, `[templates.shell_switcher]`, and `[templates.inir_quickshell]` in `~/.config/matugen/config.toml` (using `Shell.qml`, safe env-var JSON quoting, and symlink-safe unlinking before `cp -f`).
+2. Updated `ThemeBackend.updateColors()` to passively reload `matugenColorsWatcher` (`qs_matugen_colors.json`) instead of spawning `Matugen.generate(...)`.
+3. Updated `ThemeTabState.applyPreset()` to sync `qs_matugen_colors.json` → `qs_colors.json` and call `ThemeBackend.reloadColors()` when Matugen colors are already present, only falling back to `Matugen.generate(...)` if none exist.
+
+### Verification
+```bash
+grep -E '"bg"|"accent"' ~/.config/matugen/generated/dusky.json
+grep -E '"base"|"blue"' ~/.local/state/serpantinum/qs_colors.json
+quickshell -p "$HOME/.config/quickshell/Shell.qml" ipc call theme reloadColors
+# Expected: Both files report identical hex values before and after reloadColors.
+```
+
+---
+
+## S-16: Serpantinum 2.7.4 Upgrade & Rust Daemon Migration
+
+* **Status:** `[FIXED]`
+* **Severity:** High (Major Upstream Upgrade: `2.3.0` → `2.7.4`)
+* **Affected Components:** `~/.local/bin/serpantinum-{core,audio,gamma}`, `~/.local/bin/serpantinum{,d}`, `~/.config/quickshell/` (excluding `inir/`), `scripts/caching.sh`, `qmldir`, `singletons/system/Compositor.qml`, `dock/DockWindowState.qml`, `Shell.qml`, `singletons/system/Updater.qml`, `guide/AboutTab.qml`
+* **Notes:**
+  - Upstream `2.7.4` (`6e6d8319`) replaces Python/bash polling helpers with three pinned Rust binaries (verified via `SHA256SUMS` from upstream GitHub releases into `~/.local/bin/`):
+    - `serpantinum-core 0.12.0` (`nix/core.nix`)
+    - `serpantinum-audio 0.4.2` (`nix/audio.nix`)
+    - `serpantinum-gamma 0.7.1` (`nix/gamma.nix`)
+  - Upstream assumes `$SERPANTINUM_DIR/quickshell/Shell.qml`, whereas Dusky hosts Serpantinum at `~/.config/quickshell/Shell.qml` alongside `~/.config/quickshell/inir/`.
+  - `bin/serpantinum`, `bin/serpantinumd`, and `scripts/caching.sh` were patched to default `SERPANTINUM_DIR` to `~/.config/quickshell` and resolve `Shell.qml` directly under root (with fallback to `quickshell/Shell.qml`).
+  - `serpantinumd` keeps the S-06 respawn loop around `quickshell`.
+  - Restored custom standalone files (`HyprlandState.qml`, `hypr_event_stream.py`, `bar/faces/power/`, `guide/bar/modules/BarPowerCard.qml`, `DuskyShell.qml`) and hooked `HyprlandState` into the new unified `Compositor.qml` singleton (`activeWorkspaceIndexFor`, `isWorkspaceOccupied`, `focusWorkspace`) and `DockWindowState.qml` (`isWorkspaceBusy`).
+  - Reapplied `Shell.qml` `WallpaperEngine` guard + transparent `desktop-backdrop`, `DesktopMenu.qml` → `/usr/bin/skwd-wall-v2`, S-01 (`Clipboard.qml`), S-07 (`Updater.qml` & `AboutTab.qml`), S-14 (`NotificationManager.qml`), S-15 (`ThemeBackend.qml` + `duskyBlurWatcher`, `ThemeTabState.qml`).
+  - Updated `dusky_shell_switch.sh` to stop `serpantinum-audio` cleanly when switching away.
+  - Note: Upstream 2.7.4 also noticed system `quickshell 0.3.2-1` was built against Qt `6.12.0` while system `qt6-base` is `6.12.1-2` (rebuild/update recommended via pacman/AUR when convenient; no runtime crashes observed).
+
+### Verification
+```bash
+serpantinum-core --version && serpantinum-audio version && serpantinum-gamma --version
+cat ~/.config/quickshell/version.txt
+~/user_scripts/hypr/dusky_shell_switch.sh serpantinum
+pgrep -af "serpantinumd|Shell\.qml|serpantinum-core|serpantinum-audio|hypr_event_stream"
+```
+
+---
+
 ## Diagnostic Guide for AI Agents
 
 When working with Serpantinum:

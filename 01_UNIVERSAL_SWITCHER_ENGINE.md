@@ -8,8 +8,8 @@ The Universal Shell Switcher enables instantaneous, conflict-free transitions be
 
 ### State Persistence
 State is tracked in standard XDG state directories:
-- `~/.local/state/dusky/active_shell`: Contains primary active shell (`dusky`, `serpantinum`, or `inir`).
-- `~/.local/state/dusky/active_subshell`: Contains specific subshell variant (`dusky`, `serpantinum`, `inir-iris`, `inir-ii`, `inir-waffle`).
+- `~/.local/state/dusky/active_shell`: Contains primary active shell (`dusky`, `serpantinum`, `inir`, or `skwd-mini`).
+- `~/.local/state/dusky/active_subshell`: Contains specific subshell variant (`dusky`, `serpantinum`, `inir-iris`, `inir-ii`, `inir-waffle`, `skwd-mini`).
 - `~/.local/state/dusky/active_bar`: Backward compatibility indicator (`waybar`, `serpantinum`, `inir`).
 
 ### Atomic Execution Guard
@@ -26,6 +26,7 @@ dusky_shell_switch.sh --serpantinum     # Switch to Serpantinum
 dusky_shell_switch.sh --inir-iris       # Switch to iNiR (iRiS Island)
 dusky_shell_switch.sh --inir-ii         # Switch to iNiR (Material ii)
 dusky_shell_switch.sh --inir-waffle     # Switch to iNiR (Windows 11 Waffle)
+dusky_shell_switch.sh --skwd-mini       # Switch to Skwd Mini (Rust Shell)
 
 # Status & Utilities
 dusky_shell_switch.sh --status          # Prints current active shell
@@ -45,6 +46,7 @@ dusky_shell_switch.sh --menu            # Opens the LayerShell GUI switcher
   - `3`, `i`, `I`: Select iNiR (iRiS Island).
   - `4`, `m`, `M`: Select iNiR (Material ii).
   - `5`, `w`, `W`: Select iNiR (Waffle).
+  - `6`: Select Skwd Mini.
   - `Up` / `k` / `Down` / `j`: Arrow navigation.
   - `Enter` / `Space`: Confirm and apply.
   - `Escape` / `q`: Close menu without changes.
@@ -69,7 +71,7 @@ In Hyprland configurations with `focus_on_close = 0` (such as `~/.config/hypr/so
 
 ### The Dual-Binary Trap
 Different Quickshell-based shells launch under different binary names:
-- **Serpantinum**: Launches as `quickshell -p ~/.config/quickshell/shell.qml`.
+- **Serpantinum**: Launches as `quickshell -p ~/.config/quickshell/Shell.qml`.
 - **iNiR**: Uses the `/usr/bin/qs` launcher script/binary: `qs -n -d -p ~/.config/quickshell/inir`.
 - **Duskytunes**: Runs as background client `qs -p /usr/share/duskytunes/client`.
 

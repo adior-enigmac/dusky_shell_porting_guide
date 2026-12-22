@@ -63,6 +63,8 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 ├── 03_WALLPAPER_AND_THEME_RULES.md                 # skwd-wall-v2 single-ownership rules
 ├── 04_AI_AGENT_PORTING_PLAYBOOK.md                 # 8-Phase step-by-step automated porting playbook for AI
 ├── 05_CHANGELOG.md                                 # Full historical change record
+├── skwd-mini/                                      # Skwd Mini (Rust shell) integration guide
+│   └── 00_SKWD_MINI_PORTING_MASTER.md              # Build, switcher, dispatchers & keybind merge (no original source files)
 ├── bundle/                                         # Ready-to-deploy core bundle
 │   ├── README.md                                   # Bundle deployment guide
 │   ├── scripts/                                    # Ready-to-use production dispatchers & switcher
@@ -80,7 +82,8 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 │       ├── serpantinum_matugen_colors.json.template
 │       ├── matugen_config_snippet.toml
 │       ├── hyprland_window_rules_snippet.lua
-│       └── hyprland_keybinds_snippet.lua
+│       ├── hyprland_keybinds_snippet.lua
+│       └── skwd_mini_keybinds_snippet.lua
 ├── assets/screenshots/                             # Verified high-res desktop captures
 │   ├── dusky_native_desktop.png
 │   ├── serpantinum_desktop.png

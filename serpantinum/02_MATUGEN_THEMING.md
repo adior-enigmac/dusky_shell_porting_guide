@@ -31,7 +31,7 @@ input_path  = '~/.config/quickshell/assets/matugen/templates/serpantinum_matugen
 output_path = '~/.local/state/serpantinum/qs_colors.json'
 post_hook   = '''
   if pgrep -f "quickshell" >/dev/null 2>&1; then
-    quickshell -p "$HOME/.config/quickshell/shell.qml" ipc call theme reloadColors 2>/dev/null || :
+    quickshell -p "$HOME/.config/quickshell/Shell.qml" ipc call theme reloadColors 2>/dev/null || :
   fi
 '''
 ```

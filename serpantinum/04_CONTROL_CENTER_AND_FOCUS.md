@@ -56,7 +56,7 @@ The Quick Actions row in the Control Center has been configured with 8 interacti
 ## 5. Quickactions Floating Sidebar (`SUPER + ESC`)
 
 - **Universal Hotkey**: **`SUPER + ESC`** (via `~/user_scripts/hypr/smart_sidebar.sh`).
-- **IPC Command**: `quickshell -p ~/.config/quickshell/shell.qml ipc call floating toggle`
+- **IPC Command**: `quickshell -p ~/.config/quickshell/Shell.qml ipc call floating toggle`
 - **Visual Capture**: [serpantinum_sidebar.png](../assets/screenshots/serpantinum_sidebar.png)
 - **Components Included**:
   1. **DrawAction** (`actions/DrawAction.qml`): Interactive canvas sketching and annotation.

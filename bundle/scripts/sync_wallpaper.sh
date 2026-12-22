@@ -88,6 +88,19 @@ printf '%s %s\n' "$WP_PATH" "$WP_PATH" > "$HOME/.config/dusky/settings/dusky_the
 # 4. Update Serpantinum state
 mkdir -p "$HOME/.local/state/serpantinum"
 printf '%s\n' "$WP_PATH" > "$HOME/.local/state/serpantinum/current_wallpaper"
+
+# Update wallpaper cache files for Serpantinum, Dusky lockscreen, and blur engines
+mkdir -p "$HOME/.cache/serpantinum/wallpaper"
+cp -f "$WP_PATH" "$HOME/.cache/current_wallpaper" 2>/dev/null || true
+cp -f "$WP_PATH" "$HOME/.cache/serpantinum/wallpaper/current_wallpaper.png" 2>/dev/null || true
+if command -v hyprctl >/dev/null 2>&1; then
+    for m in $(hyprctl monitors -j 2>/dev/null | jq -r '.[].name // empty' 2>/dev/null || echo "eDP-1"); do
+        cp -f "$WP_PATH" "$HOME/.cache/serpantinum/wallpaper/current_wallpaper_${m}.png" 2>/dev/null || true
+    done
+else
+    cp -f "$WP_PATH" "$HOME/.cache/serpantinum/wallpaper/current_wallpaper_eDP-1.png" 2>/dev/null || true
+fi
+
 if [[ -f "$HOME/.config/serpantinum/settings.json" ]]; then
     python3 -c "
 import json

@@ -14,9 +14,14 @@
 input_path  = '~/.config/quickshell/assets/matugen/templates/serpantinum_matugen_colors.json.template'
 output_path = '~/.local/state/serpantinum/qs_matugen_colors.json'
 post_hook   = '''
+  if [ -L "$HOME/.local/state/serpantinum/qs_matugen_colors.json" ]; then
+    tmp="$(cat "$HOME/.local/state/serpantinum/qs_matugen_colors.json")"
+    rm -f "$HOME/.local/state/serpantinum/qs_matugen_colors.json"
+    printf '%s\n' "$tmp" > "$HOME/.local/state/serpantinum/qs_matugen_colors.json"
+  fi
   cp -f "$HOME/.local/state/serpantinum/qs_matugen_colors.json" "$HOME/.local/state/serpantinum/qs_colors.json" 2>/dev/null || :
   if pgrep -f "quickshell" >/dev/null 2>&1; then
-    quickshell -p "$HOME/.config/quickshell/shell.qml" ipc call theme reloadColors 2>/dev/null || :
+    quickshell -p "$HOME/.config/quickshell/Shell.qml" ipc call theme reloadColors 2>/dev/null || :
   fi
 '''
 
@@ -34,14 +39,14 @@ post_hook   = '''
 
     # Serpantinum settings
     if [[ -f "$HOME/.config/serpantinum/settings.json" ]]; then
-      python3 -c "import json; p='$HOME/.config/serpantinum/settings.json'; f=open(p,'r'); d=json.load(f); f.close(); d['wallpaper']='$WALLPAPER'; f=open(p,'w'); json.dump(d,f,indent=2); f.close()" 2>/dev/null || :
+      WALLPAPER="$WALLPAPER" python3 -c "import json, os; p=os.path.expanduser('~/.config/serpantinum/settings.json'); f=open(p,'r'); d=json.load(f); f.close(); d['wallpaper']=os.environ['WALLPAPER']; f=open(p,'w'); json.dump(d,f,indent=2); f.close()" 2>/dev/null || :
     fi
 
     # iNiR config & path
     mkdir -p "$HOME/.local/state/quickshell/user/generated/wallpaper"
     printf '%s\n' "$WALLPAPER" > "$HOME/.local/state/quickshell/user/generated/wallpaper/path.txt"
     if [[ -f "$HOME/.config/inir/config.json" ]]; then
-      python3 -c "import json; p='$HOME/.config/inir/config.json'; f=open(p,'r'); d=json.load(f); f.close(); d.setdefault('background',{})['wallpaperPath']='$WALLPAPER'; f=open(p,'w'); json.dump(d,f,indent=4); f.close()" 2>/dev/null || :
+      WALLPAPER="$WALLPAPER" python3 -c "import json, os; p=os.path.expanduser('~/.config/inir/config.json'); f=open(p,'r'); d=json.load(f); f.close(); d.setdefault('background',{})['wallpaperPath']=os.environ['WALLPAPER']; f=open(p,'w'); json.dump(d,f,indent=4); f.close()" 2>/dev/null || :
     fi
   fi
 '''
@@ -59,5 +64,15 @@ post_hook   = '''
   mkdir -p "$HOME/.local/state/quickshell/user/generated"
   if pgrep -f "quickshell.*inir" >/dev/null 2>&1; then
     touch "$HOME/.local/state/quickshell/user/generated/colors.json" 2>/dev/null || :
+  fi
+'''
+
+# Skwd Mini Dynamic Material You Palette Target
+[templates.skwd_mini]
+input_path  = '~/.config/matugen/templates/skwd-mini-colors.json'
+output_path = '~/.cache/skwd/colors.json'
+post_hook   = '''
+  if systemctl --user is-active --quiet skwd-mini-notify.service 2>/dev/null; then
+    systemctl --user restart skwd-mini-notify.service 2>/dev/null || :
   fi
 '''

@@ -13,6 +13,9 @@ case "$ACTIVE_SHELL" in
             exec inir controlPanel toggle
         fi
         ;;
+    skwd-mini)
+        exec "$HOME/.local/bin/skwd-settings-mini" --toggle
+        ;;
     *)
         exec gdbus call --session --dest com.github.dusky.controlcenter --object-path /com/github/dusky/controlcenter --method org.freedesktop.Application.Activate "{}"
         ;;
