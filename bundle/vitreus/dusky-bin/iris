@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Dusky shim, on the PATH of Vitreus's own processes only (see bin/vitreus-keep).
+# Vitreus asks `iris --json-only --dark 1 --glass WALLPAPER` for its colours. Dusky's palette comes from matugen,
+# so the answer is the file matugen wrote (template: vitreus-palette.json), in the shape Iris answers in.
+PALETTE="${XDG_CACHE_HOME:-$HOME/.cache}/dusky-vitreus/palette.json"
+[[ -s "$PALETTE" ]] || exit 1
+exec jq -c '{bg, surface, fg, dim, accent, red}' "$PALETTE"

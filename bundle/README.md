@@ -19,8 +19,13 @@ bundle/
 │   ├── smart_sidebar.sh              # Shell-aware sidebar / fullscreen (Super+Esc)
 │   ├── smart_clipboard.sh            # Shell-aware clipboard manager (Super+V)
 │   └── sync_wallpaper.sh             # Bidirectional wallpaper & Matugen synchronizer
+├── vitreus/
+│   ├── install_vitreus.sh            # Pinned Vitreus + pleamar installer (--rebuild, --remove)
+│   ├── dusky_patches.py              # The 18 source patches, all or nothing
+│   └── dusky-bin/                    # awww and iris shims, for Vitreus's processes only
 └── templates/
     ├── inir-colors.json              # Matugen template for Material 3 tokens
+    ├── vitreus-palette.json          # Matugen template for Vitreus (palette + wallpaper path)
     ├── serpantinum_matugen_colors.json.template # Matugen template for Serpantinum
     ├── matugen_config_snippet.toml   # Matugen 2.4.0 target configurations (MERGE ONLY)
     ├── hyprland_window_rules_snippet.lua # Hyprland layer rules (MERGE ONLY)
@@ -35,6 +40,13 @@ To deploy these scripts on a fresh or updated Dusky installation:
 ```bash
 cp -f bundle/scripts/* ~/user_scripts/hypr/
 chmod +x ~/user_scripts/hypr/*.sh ~/user_scripts/hypr/*.py
+# The OSD router lives in its own folder
+cp -f bundle/scripts/osd_router.sh ~/user_scripts/mako_osd/osd_router/osd_router.sh
+```
+
+Vitreus is installed separately, while another shell is active:
+```bash
+bash bundle/vitreus/install_vitreus.sh
 ```
 
 ---
@@ -43,7 +55,7 @@ chmod +x ~/user_scripts/hypr/*.sh ~/user_scripts/hypr/*.py
 
 | Script | Shortcut | Target / Responsibility |
 | :--- | :--- | :--- |
-| `dusky_shell_switcher.py` | `Super+Ctrl+S` | Interactive animated GTK GUI for switching shells with mouse or number keys (`1-5`). |
+| `dusky_shell_switcher.py` | `Super+Ctrl+S` | Interactive animated GTK GUI for switching shells with mouse or number keys (`1-7`). |
 | `dusky_shell_switch.sh` | CLI | Shuts down active shell daemons cleanly, applies configuration overrides, starts target shell, and announces status. |
 | `safe_config_merger.py` | CLI / Tool | Creates pre-flight backups, safely merges snippets without overwriting user configs, validates syntax, and triggers rollback if needed. |
 | `smart_launcher.sh` | `Alt+Space` | Routes to Dusky Rofi (`dusky-run rofi`), Serpantinum launcher (`qs-applauncher`), or iNiR overview (`quickshell:overview`). |
@@ -51,7 +63,10 @@ chmod +x ~/user_scripts/hypr/*.sh ~/user_scripts/hypr/*.py
 | `smart_lock.sh` | `Super+M` | Routes to Hyprlock, Serpantinum lock (`lock.sh`), or iNiR session lock (`inir lock activate`). |
 | `smart_sidebar.sh` | `Super+Esc` | Leaves fullscreen in Dusky native (`fullscreen 0`), toggles Serpantinum Quickactions sidebar (`floating`), or toggles iNiR right sidebar (`sidebarRight`). |
 | `smart_clipboard.sh` | `Super+V` | Routes to Dusky Terminal/Rofi clipboard, Serpantinum spotlight clipboard (`qs-clipboard`), or iNiR clipboard panel (`clipboard`). |
-| `sync_wallpaper.sh` | Hook / CLI | Syncs wallpaper path and triggers Matugen dynamic palettes across Dusky, Serpantinum, and iNiR simultaneously. |
+| `sync_wallpaper.sh` | Hook / CLI | Syncs wallpaper path and triggers Matugen dynamic palettes across all shells. A playing video or Wallpaper Engine wallpaper is left alone. |
+| `smart_panel.sh`, `smart_bar_toggle.sh` | `Super+Alt+Space`, `Alt+9` | Panel or overview, and bar visibility, per shell. |
+
+Vitreus routes for every dispatcher are listed in [02_SMART_DISPATCHERS_AND_DYNAMIC_KEYBINDS.md](../02_SMART_DISPATCHERS_AND_DYNAMIC_KEYBINDS.md).
 
 ---
 
@@ -75,7 +90,7 @@ python3 bundle/scripts/safe_config_merger.py --merge
 ```
 This tool:
 1. Backs up user files automatically.
-2. Appends missing Matugen targets to `~/.config/matugen/config.toml` without modifying existing templates.
+2. Appends only the missing `[templates.*]` Matugen targets to `~/.config/matugen/config.toml` without modifying existing templates.
 3. Appends missing layer rules to `~/.config/hypr/edit_here/source/window_rules.lua`.
 4. Appends missing smart dispatchers to `~/.config/hypr/edit_here/source/keybinds.lua`.
 5. Validates Lua syntax via `luac -p` and TOML syntax via `tomllib`. If any error occurs, it triggers an instant automatic rollback!

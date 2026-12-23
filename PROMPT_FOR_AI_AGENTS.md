@@ -28,6 +28,7 @@ First, determine what state my machine is in:
   5. Deploy required TTF fonts to `~/.local/share/fonts/MaterialSymbols/` and refresh with `fc-cache -f`.
   6. Deploy Matugen templates (`current-wallpaper.txt`, `shell-switcher.css`) into `~/.config/matugen/templates/`.
   7. Non-destructively merge Hyprland keybinds, window rules, and Matugen config using `safe_config_merger.py`.
+  8. **If installing Vitreus:** run `bash <repo>/bundle/vitreus/install_vitreus.sh` (never Vitreus's own `install.sh`) and follow `vitreus/00_VITREUS_PORTING_MASTER.md`.
 - **IF EXISTING USER (Updating / Synchronizing after git pull):**
   1. Backup user configs with `python3 <repo>/bundle/scripts/safe_config_merger.py --backup`.
   2. Audit all local files against the guides and apply all missing fixes detailed below.
@@ -37,11 +38,12 @@ First, determine what state my machine is in:
 ### STEP 2: MANDATORY KNOWLEDGE BASE READING
 Before touching any code or configs, you MUST read:
 1. `00_AI_AGENT_AUTONOMOUS_INSTALLER_GUIDE.md` (Master architecture and setup playbook)
-2. `troubleshoot/00_MASTER_ISSUE_TRACKER.md` (Master registry of all tracked defects: G-xx, S-xx, I-xx)
-3. `troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md` (Systemwide issues: sleep crash G-01, keybind collision G-02, templates G-03, wallpaper sync G-04, workspace focus G-06, ghost processes G-07)
+2. `troubleshoot/00_MASTER_ISSUE_TRACKER.md` (Master registry of all tracked defects: G-xx, S-xx, I-xx, V-xx)
+3. `troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md` (Systemwide issues: sleep crash G-01, keybind collision G-02, templates G-03, wallpaper sync G-04, workspace focus G-06, ghost processes G-07, video wallpaper sync G-08, Matugen merge G-09)
 4. `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md` (Serpantinum issues: clipboard preview S-01, scroll loop S-01, Matugen string S-02, entry casing S-03, Escape dismiss S-04, null screen S-05, sleep watchdog S-06, updater trap S-07, 2.3.1 merge S-08)
 5. `inir/troubleshooting/01_INIR_ISSUES_AND_FIXES.md` (iNiR issues: launcher return code I-01, Material glyphs I-02, toplevel wayland segfault I-03, lock button I-04, theme lockdown I-05)
 6. `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` (Skwd Mini Rust shell build, `--no-services` install, `skwd-mini-notify` isolation, smart dispatchers, and conflict-free keybind merge — **ask the user where their `skwd-mini` source resides first**)
+7. `vitreus/00_VITREUS_PORTING_MASTER.md` and `vitreus/troubleshooting/01_VITREUS_ISSUES_AND_FIXES.md` (Vitreus on the pleamar runtime: pinned installer, 18 patches, `awww`/`iris` shims, lock and teardown rules V-01 to V-15)
 
 ---
 
@@ -101,6 +103,14 @@ Compare my local files against the troubleshooting guides and ensure EVERY fix i
   - Deploy `bundle/templates/skwd-mini-colors.json` to `~/.config/matugen/templates/`, add `[templates.skwd_mini]` -> `~/.cache/skwd/colors.json` in `~/.config/matugen/config.toml`, and set `"theme": { "palette_file": "~/.cache/skwd/colors.json" }` in `~/.config/skwd-mini/settings.json`.
   - Apply the 3 local `skwd-mini` source patches documented in `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` before building: (1) notification `replaces_id` across D-Bus connections + `x-canonical-private-synchronous` deduplication (fixes `dusky_recorder.sh` & rapid volume/brightness spam), (2) 12-hour `AM`/`PM` bar clock format, and (3) `CursorShapeManager` (`pointer_events_cursor!`) on `PointerEventKind::Enter` so the mouse cursor stays visible on Hyprland overlays.
 
+- **Vitreus Integration (`vitreus`)**:
+  - Vitreus is NOT Quickshell: it is a set of `.plm` scenes run by `pleamar`. `qs list` and QML fixes do not apply.
+  - Install or update only with `bundle/vitreus/install_vitreus.sh`, while another shell is active. Never run its own `install.sh` or `vitreus-update` (V-02, V-09).
+  - Deploy the updated `dusky_shell_switch.sh`, `dusky_shell_switcher.py`, `smart_*.sh` and `sync_wallpaper.sh` to `~/user_scripts/hypr/`, and `osd_router.sh` to `~/user_scripts/mako_osd/osd_router/`.
+  - Run `safe_config_merger.py --merge` to add `vitreus-palette.json` and `[templates.vitreus]`. No keybinds and no layer rules are needed.
+  - Do not install `power-profiles-daemon` (conflicts with TLP) and do not add blur rules for the `pleamar` namespace.
+- **Video Wallpapers (`G-08`)**: `sync_wallpaper.sh` must ask `skwd-helm current --json` before `awww query`.
+
 ---
 
 ### STEP 4: MANDATORY QUICKSHELL RESTART
@@ -113,7 +123,7 @@ and verify exactly ONE process is running using: `qs list --all` and `ps aux | g
 
 ### STEP 5: LIVE REGRESSION TESTING
 Verify all components live:
-1. Switch between shells: `dusky`, `serpantinum`, `iris`, `material`, `waffle`.
+1. Switch between shells: `dusky`, `serpantinum`, `iris`, `material`, `waffle`, and `skwd-mini` / `vitreus` if installed.
 2. Test keybindings: App Launcher (`ALT+SPACE`), Control Center (`SUPER+SPACE`), Clipboard (`SUPER+V`), Lock Screen (`SUPER+M`), Sidebar (`SUPER+ESC`).
 3. In Serpantinum Clipboard (`SUPER+V`):
    - Take a screenshot (`grim /tmp/test.png && wl-copy -t image/png < /tmp/test.png`).
@@ -144,10 +154,10 @@ Collaborators or other users have updated the troubleshooting knowledge base wit
 Your mission:
 1. REVIEW GIT LOG & NEW DEFECTS:
    - Run `git log -n 5 --stat` to inspect recently pulled changes.
-   - Read `troubleshoot/00_MASTER_ISSUE_TRACKER.md`, `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`, and `inir/troubleshooting/00_INIR_ISSUE_TRACKER.md` to see what new issues were documented or resolved.
+   - Read `troubleshoot/00_MASTER_ISSUE_TRACKER.md`, `serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md`, `inir/troubleshooting/00_INIR_ISSUE_TRACKER.md`, and `vitreus/troubleshooting/00_VITREUS_ISSUE_TRACKER.md` to see what new issues were documented or resolved.
 
 2. AUDIT LOCAL CONFIGS AGAINST NEW FIXES:
-   - Compare my local files (`~/.config/quickshell/`, `~/.config/hypr/`, `~/user_scripts/hypr/`) against the newly pulled patches in `troubleshoot/`, `serpantinum/troubleshooting/`, and `inir/troubleshooting/`.
+   - Compare my local files (`~/.config/quickshell/`, `~/.config/hypr/`, `~/user_scripts/hypr/`) against the newly pulled patches in `troubleshoot/`, `serpantinum/troubleshooting/`, `inir/troubleshooting/`, and `vitreus/troubleshooting/`.
    - If any fix is missing from my live configuration, apply it surgically without overwriting my personal custom settings.
 
 3. RESTART & TEST:
@@ -213,5 +223,6 @@ Run live dispatchers:
 If you find a new bug or quirk, add it to:
 - `serpantinum/troubleshooting/` (for Serpantinum bugs)
 - `inir/troubleshooting/` (for iNiR bugs)
+- `vitreus/troubleshooting/` (for Vitreus bugs)
 - `troubleshoot/` (for global/Hyprland bugs)
 Commit cleanly so all users benefit.

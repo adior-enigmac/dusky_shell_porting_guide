@@ -7,6 +7,7 @@ and atomic rollback capabilities for Dusky Linux Hyprland Lua and Matugen config
 """
 
 import os
+import re
 import sys
 import shutil
 import datetime
@@ -161,6 +162,23 @@ def rollback(target_backup=None):
         return False
 
 
+def split_template_blocks(snippet):
+    """Splits a Matugen snippet into {template name: text}, each with the comment lines above it."""
+    blocks, name, pending = {}, None, []
+    for line in snippet.splitlines(keepends=True):
+        header = re.match(r"\[templates\.([\w-]+)\]", line)
+        if header:
+            name = header.group(1)
+            blocks[name] = "".join(pending) + line
+            pending = []
+        elif line.startswith("#"):
+            pending.append(line)
+        elif name:
+            blocks[name] += "".join(pending) + line
+            pending = []
+    return blocks
+
+
 def merge_matugen():
     """Safely merges multi-shell templates into ~/.config/matugen/config.toml."""
     if not os.path.exists(MATUGEN_CONFIG):
@@ -177,7 +195,9 @@ def merge_matugen():
         "inir-colors.json",
         "serpantinum_matugen_colors.json.template",
         "current-wallpaper.txt",
-        "shell-switcher.css"
+        "shell-switcher.css",
+        "skwd-mini-colors.json",
+        "vitreus-palette.json"
     ]
     for tf in template_files:
         src = os.path.join(TEMPLATES_DIR, tf)
@@ -201,35 +221,27 @@ def merge_matugen():
             log(f"Failed to parse existing Matugen config.toml: {e}", "ERROR")
             return False
 
-    templates = cfg.get("templates", {})
-    required_keys = [
-        "serpantinum_quickshell",
-        "serpantinum_wallpaper",
-        "shell_switcher",
-        "inir_quickshell"
-    ]
+    snippet_path = os.path.join(TEMPLATES_DIR, "matugen_config_snippet.toml")
+    if not os.path.exists(snippet_path):
+        log(f"Snippet not found at {snippet_path}", "ERROR")
+        return False
+    with open(snippet_path, "r", encoding="utf-8") as f:
+        blocks = split_template_blocks(f.read())
 
-    missing = [k for k in required_keys if k not in templates]
+    # Only the blocks that are missing are appended: a table that is there twice is invalid TOML.
+    present = cfg.get("templates", {})
+    missing = [k for k in blocks if k not in present]
     if not missing:
         log("Matugen config.toml already contains all multi-shell templates.", "INFO")
         return True
 
     log(f"Matugen config.toml is missing templates: {missing}. Merging safely...", "INFO")
 
-    snippet_path = os.path.join(TEMPLATES_DIR, "matugen_config_snippet.toml")
-    snippet_content = ""
-    if os.path.exists(snippet_path):
-        with open(snippet_path, "r", encoding="utf-8") as f:
-            snippet_content = f.read()
-    else:
-        log(f"Snippet not found at {snippet_path}", "ERROR")
-        return False
-
     with open(MATUGEN_CONFIG, "a", encoding="utf-8") as f:
         f.write("\n\n# =============================================================================\n")
         f.write("# DUSKY MULTI-SHELL INTEGRATION TEMPLATES (AUTOMATICALLY MERGED)\n")
         f.write("# =============================================================================\n")
-        f.write(snippet_content)
+        f.write("\n".join(blocks[k] for k in missing))
 
     if verify_toml(MATUGEN_CONFIG):
         log("Matugen config merged and verified successfully.", "SUCCESS")

@@ -16,6 +16,9 @@ case "$ACTIVE_SHELL" in
     skwd-mini)
         exec "$HOME/.local/bin/skwd-settings-mini" --toggle
         ;;
+    vitreus)
+        exec "$HOME/.local/bin/pleamar" --say vitreus "emit controls_toggle"
+        ;;
     *)
         exec gdbus call --session --dest com.github.dusky.controlcenter --object-path /com/github/dusky/controlcenter --method org.freedesktop.Application.Activate "{}"
         ;;

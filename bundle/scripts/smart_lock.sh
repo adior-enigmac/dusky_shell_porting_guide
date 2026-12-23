@@ -12,6 +12,14 @@ case "$ACTIVE_SHELL" in
         pgrep -x skwd-mini-lock >/dev/null 2>&1 && exit 0
         exec "$HOME/.local/bin/skwd-mini-lock" "$@"
         ;;
+    vitreus)
+        PLEAMAR="$HOME/.local/bin/pleamar"
+        timeout 3 "$PLEAMAR" --say lockscreen "fact locked true" >/dev/null 2>&1
+        [[ "$(timeout 3 "$PLEAMAR" --say lockscreen "get locked" 2>/dev/null)" == "true" ]] && exit 0
+        # Its lock scene does not answer: never leave the session open.
+        pidof hyprlock >/dev/null 2>&1 && exit 0
+        exec hyprlock "$@"
+        ;;
     *)
         # Dusky native hyprlock
         if [ -f "$HOME/user_scripts/hyprlock/lock.sh" ]; then

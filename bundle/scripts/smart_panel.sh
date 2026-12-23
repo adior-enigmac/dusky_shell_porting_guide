@@ -16,6 +16,9 @@ case "$ACTIVE_SHELL" in
             exec inir controlPanel toggle
         fi
         ;;
+    vitreus)
+        exec "$HOME/.local/bin/pleamar" --say vitreus "emit ov_toggle"
+        ;;
     *)
         exec gdbus call --session --dest com.github.dusky.controlcenter --object-path /com/github/dusky/controlcenter --method org.freedesktop.Application.Activate "{}"
         ;;

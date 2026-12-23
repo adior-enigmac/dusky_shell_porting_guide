@@ -1,0 +1,9 @@
+{
+  "wallpaper": "{{image}}",
+  "bg": "{{colors.surface.dark.hex}}",
+  "surface": "{{colors.surface_container.dark.hex}}",
+  "fg": "{{colors.on_surface.dark.hex}}",
+  "dim": "{{colors.on_surface_variant.dark.hex}}",
+  "accent": "{{colors.primary.dark.hex}}",
+  "red": "{{colors.error.dark.hex}}"
+}

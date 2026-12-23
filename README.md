@@ -40,6 +40,8 @@ Welcome to the **Dusky Linux Multi-Shell Knowledge Base**. This repository serve
                └─────────────────────────────────────────────────────┘
 ```
 
+Two more shells plug into the same dispatchers: **Skwd Mini** (Rust, `skwd-mini`) and **Vitreus** (pleamar scenes, Rust + Vulkan, `vitreus`).
+
 ---
 
 ## Upstream Git Repositories
@@ -47,6 +49,7 @@ Welcome to the **Dusky Linux Multi-Shell Knowledge Base**. This repository serve
 When bootstrapping on a fresh Dusky installation, clone these staging repositories:
 * **Serpantinum**: `https://github.com/ilyamiro/serpantinum.git`
 * **iNiR**: `https://github.com/snowarch/iNiR`
+* **Vitreus**: `https://github.com/natepayn3/Vitreus.git` (runtime: `https://github.com/k4ditano/pleamar.git`; both fetched at pinned revisions by `bundle/vitreus/install_vitreus.sh`)
 
 ---
 
@@ -75,8 +78,10 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 │   │   ├── smart_sidebar.sh
 │   │   ├── smart_clipboard.sh
 │   │   └── sync_wallpaper.sh
+│   ├── vitreus/                                    # Pinned Vitreus installer, source patches, awww/iris shims
 │   └── templates/                                  # Drop-in configuration snippets
 │       ├── inir-colors.json
+│       ├── vitreus-palette.json
 │       ├── serpantinum_matugen_colors.json.template
 │       ├── matugen_config_snippet.toml
 │       ├── hyprland_window_rules_snippet.lua
@@ -95,7 +100,15 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 │   ├── inir_ii_desktop.png
 │   ├── inir_ii_control_center.png
 │   ├── inir_waffle_desktop.png
-│   └── inir_waffle_action_center.png
+│   ├── inir_waffle_action_center.png
+│   ├── vitreus_desktop.png
+│   ├── vitreus_launcher.png
+│   ├── vitreus_control_center.png
+│   ├── vitreus_mypad.png
+│   ├── vitreus_settings.png
+│   ├── vitreus_desktop_editor.png
+│   ├── vitreus_lock.png
+│   └── shell_switcher.png
 ├── serpantinum/                                    # Serpantinum-specific porting suite
 │   ├── 00_PREREQUISITES_AND_DEPENDENCIES.md
 │   ├── 00_SERPANTINUM_PORTING_MASTER.md
@@ -122,9 +135,21 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 │       ├── README.md                              # Troubleshooting guide & overview
 │       ├── 00_INIR_ISSUE_TRACKER.md               # iNiR defect status table (I-01 to I-05)
 │       └── 01_INIR_ISSUES_AND_FIXES.md            # Dedicated diagnostics & CLI patches
+├── vitreus/                                        # Vitreus-specific porting suite (pleamar runtime, not Quickshell)
+│   ├── README.md
+│   ├── 00_VITREUS_PORTING_MASTER.md
+│   ├── 00_PREREQUISITES_AND_DEPENDENCIES.md
+│   ├── 01_SCENES_AND_ARCHITECTURE.md
+│   ├── 02_IPC_AND_COMMANDS_REFERENCE.md
+│   ├── 03_WALLPAPER_AND_THEMING_COORDINATION.md
+│   ├── 04_HYPRLAND_COEXISTENCE.md
+│   └── troubleshooting/                           # Dedicated Vitreus Troubleshooting Folder
+│       ├── README.md
+│       ├── 00_VITREUS_ISSUE_TRACKER.md            # Vitreus status table (V-01 to V-15)
+│       └── 01_VITREUS_ISSUES_AND_FIXES.md         # Root causes, patches & verification
 └── troubleshoot/                                  # Global troubleshooting & Master Tracker
     ├── README.md                                  # Knowledge base protocol & directory overview
-    ├── 00_MASTER_ISSUE_TRACKER.md                 # Unified cross-shell status table (G-xx, S-xx, I-xx)
+    ├── 00_MASTER_ISSUE_TRACKER.md                 # Unified cross-shell status table (G-xx, S-xx, I-xx, V-xx)
     └── 01_GLOBAL_AND_SYSTEM_ISSUES.md             # Systemwide issues (Lid sleep, keybind collisions, etc.)
 ```
 
@@ -140,6 +165,7 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 | **iNiR (iRiS)** | `inir-iris` | Quickshell (`inir`) | [Desktop View](assets/screenshots/inir_iris_desktop.png) |
 | **iNiR (Material ii)**| `inir-ii` | Quickshell (`inir`) | [Desktop View](assets/screenshots/inir_ii_desktop.png) |
 | **iNiR (Waffle)** | `inir-waffle`| Quickshell (`inir`) | [Desktop View](assets/screenshots/inir_waffle_desktop.png) |
+| **Vitreus** | `vitreus` | pleamar (Rust + Vulkan) | [Desktop View](assets/screenshots/vitreus_desktop.png) |
 
 ### 2. Tested Components, Sidebars & Control Centers
 | Component | Shell / Subshell | Shortcut / Trigger | Live Screenshot |
@@ -153,18 +179,25 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 | **iRiS Clipboard** | `inir-iris` | `SUPER + V` | [Clipboard](assets/screenshots/inir_iris_clipboard.png) |
 | **Material ii Quick Settings** | `inir-ii` | `SUPER + SPACE` | [Quick Settings](assets/screenshots/inir_ii_control_center.png) |
 | **Waffle Action Center** | `inir-waffle` | `SUPER + SPACE` | [Action Center](assets/screenshots/inir_waffle_action_center.png) |
+| **Vitreus Launcher** | `vitreus` | `ALT + SPACE` | [Launcher](assets/screenshots/vitreus_launcher.png) |
+| **Vitreus Control Center** | `vitreus` | `SUPER + SPACE` | [Control Center](assets/screenshots/vitreus_control_center.png) |
+| **Vitreus myPad** | `vitreus` | `SUPER + ESC` | [myPad](assets/screenshots/vitreus_mypad.png) |
+| **Vitreus Settings** | `vitreus` | Gear in the bar | [Settings](assets/screenshots/vitreus_settings.png) |
+| **Vitreus Widget Editor** | `vitreus` | Right click on the desktop | [Editor](assets/screenshots/vitreus_desktop_editor.png) |
+| **Vitreus Lock Screen** | `vitreus` | `SUPER + M` | [Lock](assets/screenshots/vitreus_lock.png) |
+| **Shell Switcher (7 entries)** | all | `SUPER + CTRL + S` | [Switcher](assets/screenshots/shell_switcher.png) |
 
 ---
 
 ## The Golden Rules of Dusky Multi-Shell Architecture
 
-1. **Zero Filesystem Collisions**: Every shell occupies an isolated directory. Serpantinum uses root `~/.config/quickshell/`; iNiR uses `~/.config/quickshell/inir/`.
+1. **Zero Filesystem Collisions**: Every shell occupies an isolated directory. Serpantinum uses root `~/.config/quickshell/`; iNiR uses `~/.config/quickshell/inir/`; Vitreus uses `~/.config/pleamar/shells/vitreus/`.
 2. **Clean Process Teardown**: Switching shells terminates foreign daemons cleanly before starting the target shell.
 3. **Transparent Wallpaper Pass-Through**: Never unload background canvas modules (`modules.background: false`) if desktop right-click menus or widgets live inside them. Render the canvas transparently (`showInternalStaticWallpaper = false` or `externalWallpaper = true`), allowing `skwd-wall-v2` to render the wallpaper while the shell captures right-clicks.
 4. **Precision Hyprland Layer Rules**: Never use catch-all wildcard rules (`match = { namespace = "^quickshell.*" }` with `blur = true`). Blurring fullscreen backgrounds blurs the wallpaper, and blurring screenshot selectors freezes screen captures. Always separate interactive panels (blurred) from fullscreen backgrounds (`blur = false`).
 5. **Dusky App Theming Autonomy**: Neuter foreign color scripts (`apply-gtk-theme.sh`, `20-gtk-kde.sh`, etc.) to prevent external shells from corrupting GTK3/GTK4 themes or Papirus icons.
 6. **Dynamic Keybindings**: Never force foreign shell keybindings onto the user. Route all primary shortcuts (`Alt+Space`, `Super+Space`, `Super+Esc`, `Super+M`, `Super+V`) through smart dispatchers.
-7. **Bidirectional Wallpaper Sync**: Sync wallpaper path and Matugen dynamic palettes across Dusky, Serpantinum, and iNiR simultaneously via `sync_wallpaper.sh`.
+7. **Bidirectional Wallpaper Sync**: Sync wallpaper path and Matugen dynamic palettes across all shells simultaneously via `sync_wallpaper.sh`.
 8. **Pre-Flight Backup & Safe Rollback**: Always create an archived backup before modifying user files. If any error or crash occurs, execute an immediate rollback (`safe_config_merger.py --rollback`).
 9. **Non-Destructive Merging**: Never replace user config files (`keybinds.lua`, `window_rules.lua`, `matugen/config.toml`). Safely merge snippets without clobbering existing user configurations.
-10. **Consult Ubaid's Journey Docs When Stuck**: If an AI agent encounters unhandled behavior or crashes, it should not guess. It should consult the subshell archives in `serpantinum/` and `inir/`, which document Ubaid's real-world engineering journey, root-cause analyses, and solutions.
+10. **Consult Ubaid's Journey Docs When Stuck**: If an AI agent encounters unhandled behavior or crashes, it should not guess. It should consult the subshell archives in `serpantinum/`, `inir/`, and `vitreus/`, which document Ubaid's real-world engineering journey, root-cause analyses, and solutions.

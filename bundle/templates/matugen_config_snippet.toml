@@ -76,3 +76,13 @@ post_hook   = '''
     systemctl --user restart skwd-mini-notify.service 2>/dev/null || :
   fi
 '''
+
+# Vitreus palette and wallpaper path (read by the shell's `iris` and `awww` shims)
+[templates.vitreus]
+input_path  = '~/.config/matugen/templates/vitreus-palette.json'
+output_path = '~/.cache/dusky-vitreus/palette.json'
+post_hook   = '''
+  if pgrep -f "[p]leamar --scene .*/vitreus/vitreus.plm" >/dev/null 2>&1; then
+    timeout 3 "$HOME/.local/bin/pleamar" --say vitreus "emit themes_refresh" >/dev/null 2>&1 || :
+  fi
+'''

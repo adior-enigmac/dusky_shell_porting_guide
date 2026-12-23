@@ -10,6 +10,7 @@
 >    - **iRiS (Default)**: Dynamic Island, morphing controls, IrisPalette.
 >    - **Material ii**: Top M3 bar, app dock, left AI/music sidebar, right quick settings drawer.
 >    - **Waffle**: Windows 11 style bottom taskbar, start menu, action center.
+> 4. **Vitreus Shell** (liquid-glass bar, launcher, Control Center, myPad, desktop widgets; drawn by the pleamar runtime, not Quickshell). See section 6.5.
 >
 > ### 🛡️ THE FIVE CARDINAL SAFETY RULES
 > 1. **MANDATORY PRE-FLIGHT BACKUP & SAFE ROLLBACK**: Never modify any user file without first creating a timestamped backup. If any command fails, any syntax error occurs, or Quickshell segfaults, **immediately execute a safe rollback** to restore the user's files and reload the system cleanly!
@@ -28,6 +29,7 @@
 Clone these staging repositories during installation:
 * **Serpantinum**: `https://github.com/ilyamiro/serpantinum.git`
 * **iNiR**: `https://github.com/snowarch/iNiR`
+* **Vitreus**: fetched at a pinned revision by `bundle/vitreus/install_vitreus.sh`; do not clone or run its own installer.
 
 ---
 
@@ -116,8 +118,8 @@ chmod +x "$HOME/user_scripts/hypr"/*.sh "$HOME/user_scripts/hypr"/*.py
 ```
 
 ### Verified Script Inventory & Responsibilities:
-1. `dusky_shell_switcher.py`: GTK LayerShell animated GUI menu (`SUPER + CTRL + S` or numeric keys `1-5`).
-2. `dusky_shell_switch.sh`: Conflict-free CLI switching engine (`--dusky`, `--serpantinum`, `--inir-iris`, `--inir-ii`, `--inir-waffle`).
+1. `dusky_shell_switcher.py`: GTK LayerShell animated GUI menu (`SUPER + CTRL + S` or numeric keys `1-7`).
+2. `dusky_shell_switch.sh`: Conflict-free CLI switching engine (`--dusky`, `--serpantinum`, `--inir-iris`, `--inir-ii`, `--inir-waffle`, `--skwd-mini`, `--vitreus`).
 3. `safe_config_merger.py`: Non-destructive configuration merger, pre-flight backup, and atomic rollback engine.
 4. `smart_launcher.sh`: Application launcher dispatcher (`ALT + SPACE`).
 5. `smart_control_center.sh`: System control center dispatcher (`SUPER + SPACE`).
@@ -125,6 +127,8 @@ chmod +x "$HOME/user_scripts/hypr"/*.sh "$HOME/user_scripts/hypr"/*.py
 7. `smart_lock.sh`: Screen lock dispatcher (`SUPER + M`).
 8. `smart_clipboard.sh`: Rich clipboard dispatcher (`SUPER + V`).
 9. `sync_wallpaper.sh`: Bidirectional wallpaper & Matugen palette synchronizer.
+10. `smart_panel.sh`, `smart_bar_toggle.sh`: Panel/overview (`SUPER + ALT + SPACE`) and bar visibility (`ALT + 9`).
+11. `osd_router.sh`: Belongs in `~/user_scripts/mako_osd/osd_router/`, not in `~/user_scripts/hypr/`.
 
 ---
 
@@ -358,6 +362,21 @@ Quickshell.execDetached(["/usr/bin/skwd-wall-v2"]);
 
 ---
 
+### 6.5 Deploying Vitreus
+
+Packages: [`vitreus/00_PREREQUISITES_AND_DEPENDENCIES.md`](vitreus/00_PREREQUISITES_AND_DEPENDENCIES.md). Full guide: [`vitreus/00_VITREUS_PORTING_MASTER.md`](vitreus/00_VITREUS_PORTING_MASTER.md).
+
+```bash
+bash <guide_path>/bundle/vitreus/install_vitreus.sh
+```
+
+> [!CAUTION]
+> Never run Vitreus's own `install.sh` or `vitreus-update`: they edit Hyprland, hypridle, the display manager, terminal and default applications (V-02, V-09).
+
+The Matugen template and `[templates.vitreus]` are added by the merge in section 7. Vitreus needs no keybinds and no window rules.
+
+---
+
 ## 7. Intelligent Non-Destructive Configuration Merging
 
 > [!CAUTION]
@@ -406,7 +425,7 @@ Check if multi-shell layer rules exist. If not, append the snippet from `<guide_
 *Validate syntax immediately*: `luac -p ~/.config/hypr/edit_here/source/window_rules.lua`
 
 #### C. Matugen Templates (`~/.config/matugen/config.toml`)
-Check if `[templates.serpantinum_quickshell]` and `[templates.inir_quickshell]` exist. If missing, append the snippet from `<guide_path>/bundle/templates/matugen_config_snippet.toml`.
+Check if `[templates.serpantinum_quickshell]`, `[templates.inir_quickshell]` and `[templates.vitreus]` exist. Append **only the missing blocks** (a table that appears twice is invalid TOML) from `<guide_path>/bundle/templates/matugen_config_snippet.toml`.
 *Validate syntax immediately*:
 ```bash
 python3 -c "import tomllib; tomllib.load(open('$HOME/.config/matugen/config.toml', 'rb'))"
@@ -421,6 +440,7 @@ python3 -c "import tomllib; tomllib.load(open('$HOME/.config/matugen/config.toml
 mkdir -p "$HOME/.config/matugen/templates"
 cp -f <guide_path>/bundle/templates/inir-colors.json "$HOME/.config/matugen/templates/"
 cp -f <guide_path>/bundle/templates/serpantinum_matugen_colors.json.template "$HOME/.config/matugen/templates/"
+cp -f <guide_path>/bundle/templates/vitreus-palette.json "$HOME/.config/matugen/templates/"
 ```
 
 2. Trigger an immediate palette generation from the active wallpaper:
@@ -480,7 +500,15 @@ sleep 2
 sleep 1
 ~/user_scripts/hypr/smart_control_center.sh
 
-# 5. Return to iNiR iRiS Default
+# 5. Test Vitreus
+~/user_scripts/hypr/dusky_shell_switch.sh --vitreus 1
+sleep 6
+pgrep -af "[p]leamar --scene"        # 4 or 5 scenes, no waybar, mako or shell under quickshell
+~/user_scripts/hypr/smart_launcher.sh; sleep 1; ~/.local/bin/pleamar --say vitreus "get panel"   # launch
+~/user_scripts/hypr/smart_launcher.sh
+# Full matrix: vitreus/troubleshooting/00_VITREUS_ISSUE_TRACKER.md
+
+# 6. Return to iNiR iRiS Default
 ~/user_scripts/hypr/dusky_shell_switch.sh --inir-iris 1
 ```
 
@@ -511,7 +539,14 @@ sleep 1
 * [`inir/03_WALLPAPER_AND_THEMING_COORDINATION.md`](file:///home/ubaid/Public/dusky_shell_porting_guide/inir/03_WALLPAPER_AND_THEMING_COORDINATION.md): Dynamic island color coordination and palette generation.
 * [`inir/04_HYPRLAND_COMPATIBILITY_ENGINE.md`](file:///home/ubaid/Public/dusky_shell_porting_guide/inir/04_HYPRLAND_COMPATIBILITY_ENGINE.md): CompositorService lifecycle guards and Segfault 11 prevention.
 
-### 10.3 Universal Engine & Master Historical Log
+### 10.3 Vitreus Deep Architecture
+* [`vitreus/00_VITREUS_PORTING_MASTER.md`](vitreus/00_VITREUS_PORTING_MASTER.md): Installation, patches, dispatchers, updating and removal.
+* [`vitreus/01_SCENES_AND_ARCHITECTURE.md`](vitreus/01_SCENES_AND_ARCHITECTURE.md): pleamar scenes, keepers, teardown order.
+* [`vitreus/02_IPC_AND_COMMANDS_REFERENCE.md`](vitreus/02_IPC_AND_COMMANDS_REFERENCE.md): `pleamar --say` dictionary.
+* [`vitreus/03_WALLPAPER_AND_THEMING_COORDINATION.md`](vitreus/03_WALLPAPER_AND_THEMING_COORDINATION.md): Matugen palette file and the two shims.
+* [`vitreus/04_HYPRLAND_COEXISTENCE.md`](vitreus/04_HYPRLAND_COEXISTENCE.md): Layers, services, screen lock.
+
+### 10.4 Universal Engine & Master Historical Log
 * [`01_UNIVERSAL_SWITCHER_ENGINE.md`](file:///home/ubaid/Public/dusky_shell_porting_guide/01_UNIVERSAL_SWITCHER_ENGINE.md): Process lifecycle, state management, and GTK LayerShell menu.
 * [`02_SMART_DISPATCHERS_AND_DYNAMIC_KEYBINDS.md`](file:///home/ubaid/Public/dusky_shell_porting_guide/02_SMART_DISPATCHERS_AND_DYNAMIC_KEYBINDS.md): Shell-aware routing mechanics.
 * [`04_AI_AGENT_PORTING_PLAYBOOK.md`](file:///home/ubaid/Public/dusky_shell_porting_guide/04_AI_AGENT_PORTING_PLAYBOOK.md): The 8-phase porting playbook and 10 Golden Rules.
@@ -522,9 +557,10 @@ sleep 1
 ## 11. Diagnostic Playbook & Troubleshooting Solutions
 
 This multi-shell repository maintains a modular, production-tested troubleshooting knowledge base. Whenever an issue arises or you need specific diagnostics:
-* **Global & Cross-Shell Issues**: See [`troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md`](troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md) (Lid close Quickshell exit `G-01`, keybind collisions `G-02`, Matugen templates `G-03`, wallpaper sync `G-04`, autostart `G-05`, workspace retention `G-06`, ghost shells `G-07`).
+* **Global & Cross-Shell Issues**: See [`troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md`](troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md) (Lid close Quickshell exit `G-01`, keybind collisions `G-02`, Matugen templates `G-03`, wallpaper sync `G-04`, autostart `G-05`, workspace retention `G-06`, ghost shells `G-07`, video wallpaper covered on a switch `G-08`, Matugen merge duplicates `G-09`).
 * **Serpantinum Issues**: See [`serpantinum/troubleshooting/README.md`](serpantinum/troubleshooting/README.md) (Diagnostics in [`01_SERPANTINUM_ISSUES_AND_FIXES.md`](serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md) and status in [`00_SERPANTINUM_ISSUE_TRACKER.md`](serpantinum/troubleshooting/00_SERPANTINUM_ISSUE_TRACKER.md)).
 * **iNiR Issues**: See [`inir/troubleshooting/README.md`](inir/troubleshooting/README.md) (Diagnostics in [`01_INIR_ISSUES_AND_FIXES.md`](inir/troubleshooting/01_INIR_ISSUES_AND_FIXES.md) and status in [`00_INIR_ISSUE_TRACKER.md`](inir/troubleshooting/00_INIR_ISSUE_TRACKER.md)).
+* **Vitreus Issues**: See [`vitreus/troubleshooting/README.md`](vitreus/troubleshooting/README.md) (Diagnostics in [`01_VITREUS_ISSUES_AND_FIXES.md`](vitreus/troubleshooting/01_VITREUS_ISSUES_AND_FIXES.md) and status in [`00_VITREUS_ISSUE_TRACKER.md`](vitreus/troubleshooting/00_VITREUS_ISSUE_TRACKER.md)).
 * **Overall Defect Inventory**: See [`troubleshoot/00_MASTER_ISSUE_TRACKER.md`](troubleshoot/00_MASTER_ISSUE_TRACKER.md) for a unified status table.
 
 ### 11.1 When to Trigger an Automatic Rollback
@@ -623,6 +659,11 @@ Compare the live desktop against the reference screenshots in `<guide_path>/asse
 | **iNiR Material ii Quick Settings** | `assets/screenshots/inir_ii_control_center.png` | Right-side Material 3 drawer with pill sliders |
 | **iNiR Waffle Desktop** | `assets/screenshots/inir_waffle_desktop.png` | Windows 11 style centered taskbar, start button |
 | **iNiR Waffle Action Center** | `assets/screenshots/inir_waffle_action_center.png` | Bottom-right fluent flyout with network/volume/calendar |
+| **Vitreus Desktop** | `assets/screenshots/vitreus_desktop.png` | Glass bar top-center, outlined desktop clock |
+| **Vitreus Launcher** | `assets/screenshots/vitreus_launcher.png` | Panel growing out of the bar, search field, mode hints |
+| **Vitreus Control Center** | `assets/screenshots/vitreus_control_center.png` | Toggle tiles and three sliders below the bar |
+| **Vitreus myPad** | `assets/screenshots/vitreus_mypad.png` | Tablet on the right edge with app icons and media card |
+| **Vitreus Lock Screen** | `assets/screenshots/vitreus_lock.png` | Blurred wallpaper, large clock, password field |
 
 ---
 
@@ -645,7 +686,8 @@ The report must contain:
    - iNiR toplevel lifecycle segfault fix.
    - iNiR island lock button fix.
    - Transparent background pass-through with `skwd-wall-v2` sync.
-5. **Test Verification**: Output confirming all 5 shell configurations pass with zero duplicate processes.
+   - Vitreus: 18 patches applied, no `vitreus_*` file in `~/.config/hypr`, `hypridle.service` still active.
+5. **Test Verification**: Output confirming all installed shell configurations pass with zero duplicate processes.
 6. **Mandatory Closing Notification**:
    Conclude the report with this exact bold instruction to the user:
    > **Setup is 100% complete and fully verified. Please share this report with Ubaid.**

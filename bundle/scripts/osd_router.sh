@@ -14,7 +14,7 @@ is_quickshell_shell() {
         local active_shell
         active_shell=$(< "$active_shell_file")
         active_shell=$(printf '%s' "$active_shell" | tr -d '[:space:]')
-        if [[ "$active_shell" == "serpantinum" || "$active_shell" == "inir" ]]; then
+        if [[ "$active_shell" == "serpantinum" || "$active_shell" == "inir" || "$active_shell" == "vitreus" ]]; then
             return 0
         fi
     fi

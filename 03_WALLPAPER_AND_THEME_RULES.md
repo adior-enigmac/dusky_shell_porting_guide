@@ -16,6 +16,7 @@ On Dusky Linux:
 ### Configuration Settings per Shell:
 - **Serpantinum**: In `~/.config/serpantinum/settings.json`, set `"wallpaper": { "enabled": false }`.
 - **iNiR**: In `~/.config/inir/config.json`, set `"modules": { "background": false }`.
+- **Vitreus**: Draws no wallpaper. Its picker, random button and `awww` calls are redirected to `skwd-wall-v2` / `skwd-helm` by the installer.
 
 ---
 
@@ -30,6 +31,13 @@ Replace internal wallpaper picker invocations with:
 Quickshell.execDetached(["bash", "-c", "skwd-wall-v2 2>/dev/null || skwd-wall 2>/dev/null"]);
 ```
 
+### Asking and Setting the Wallpaper from Scripts
+```bash
+skwd-helm current --json      # path and type (static, video, ...): the only reliable answer
+skwd-helm apply <path>        # sets it and runs Matugen
+```
+`awww query` only knows the last image given to `awww`. With a video or Wallpaper Engine scene it is stale ([G-08](troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md#g-08-shell-switch-covers-a-video-wallpaper-with-an-old-image)).
+
 ---
 
 ## 3. Matugen Dynamic Theming Integration
@@ -40,3 +48,5 @@ Dusky Linux generates colors dynamically from the applied wallpaper using Matuge
 - Colors JSON: `~/.local/state/dusky/colors.json`
 
 Ported shells should read colors from Dusky's Matugen state or inherit the active GTK/Qt theme colors (`Appearance.colors` in Quickshell).
+
+A shell with its own palette tool can be fed the same way: Vitreus asks a program named `iris`, and a private shim answers with Matugen's colours ([details](vitreus/03_WALLPAPER_AND_THEMING_COORDINATION.md)).

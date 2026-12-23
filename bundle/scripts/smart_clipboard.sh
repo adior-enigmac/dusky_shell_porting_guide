@@ -8,6 +8,13 @@ case "$ACTIVE_SHELL" in
     inir*)
         exec inir clipboard toggle
         ;;
+    vitreus)
+        # Its launcher is the clipboard once the search starts with ^ (hint 3). It empties the field as it opens, so wait for it.
+        if [[ "$("$HOME/.local/bin/pleamar" --say vitreus "get panel" 2>/dev/null)" == "launch" ]]; then
+            exec "$HOME/.local/bin/pleamar" --say vitreus "emit launch_toggle"
+        fi
+        exec "$HOME/.local/bin/pleamar" --say vitreus "emit launch_toggle" "wait panel == launch 2s" "emit launch_hint 3"
+        ;;
     *)
         STATE_FILE="$HOME/.config/dusky/settings/clipboard_state"
         USE_TERMINAL=1

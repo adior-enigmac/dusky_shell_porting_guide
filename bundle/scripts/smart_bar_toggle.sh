@@ -19,6 +19,16 @@ case "$ACTIVE_SHELL" in
     inir*)
         exec inir bar toggle
         ;;
+    vitreus)
+        VITREUS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/pleamar/shells/vitreus"
+        if pgrep -f "[v]itreus-keep $VITREUS_DIR/vitreus.plm" >/dev/null 2>&1; then
+            # Its own auto-hide: with the shell stopped, notifications and the launcher would be gone too.
+            exec "$HOME/.local/bin/pleamar" --say vitreus "emit bar_ah_toggle"
+        else
+            exec setsid nohup "$VITREUS_DIR/bin/vitreus-keep" "$VITREUS_DIR/vitreus.plm" \
+                "${XDG_DATA_HOME:-$HOME/.local/share}/pleamar/vitreus/vitreus.log" </dev/null >/dev/null 2>&1 &
+        fi
+        ;;
     *)
         exec "$HOME/user_scripts/waybar/waybar_toggle.sh" "$@"
         ;;

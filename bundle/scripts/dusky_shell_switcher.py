@@ -59,6 +59,13 @@ SHELLS = [
         "name": "Skwd Mini",
         "icon": "󱂬",
         "tag": "Rust Shell"
+    },
+    {
+        "id": "vitreus",
+        "key": "7",
+        "name": "Vitreus",
+        "icon": "󰖌",
+        "tag": "Liquid Glass"
     }
 ]
 
@@ -178,7 +185,7 @@ class MinimalShellSwitcher(Gtk.Window):
         # Minimal Footer
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         footer.get_style_context().add_class("footer-box")
-        hint = Gtk.Label(label="1..6 Select  •  Enter Apply  •  Esc Close")
+        hint = Gtk.Label(label="1..7 Select  •  Enter Apply  •  Esc Close")
         hint.set_xalign(0.5)
         hint.get_style_context().add_class("footer-hint")
         footer.pack_start(hint, True, True, 0)
@@ -351,6 +358,11 @@ class MinimalShellSwitcher(Gtk.Window):
 
         elif keyval == Gdk.KEY_6:
             self.selected_index = 5
+            self._apply()
+            return True
+
+        elif keyval in (Gdk.KEY_7, Gdk.KEY_v, Gdk.KEY_V):
+            self.selected_index = 6
             self._apply()
             return True
 

@@ -8,8 +8,8 @@ The Universal Shell Switcher enables instantaneous, conflict-free transitions be
 
 ### State Persistence
 State is tracked in standard XDG state directories:
-- `~/.local/state/dusky/active_shell`: Contains primary active shell (`dusky`, `serpantinum`, `inir`, or `skwd-mini`).
-- `~/.local/state/dusky/active_subshell`: Contains specific subshell variant (`dusky`, `serpantinum`, `inir-iris`, `inir-ii`, `inir-waffle`, `skwd-mini`).
+- `~/.local/state/dusky/active_shell`: Contains primary active shell (`dusky`, `serpantinum`, `inir`, `skwd-mini`, or `vitreus`).
+- `~/.local/state/dusky/active_subshell`: Contains specific subshell variant (`dusky`, `serpantinum`, `inir-iris`, `inir-ii`, `inir-waffle`, `skwd-mini`, `vitreus`).
 - `~/.local/state/dusky/active_bar`: Backward compatibility indicator (`waybar`, `serpantinum`, `inir`).
 
 ### Atomic Execution Guard
@@ -27,11 +27,13 @@ dusky_shell_switch.sh --inir-iris       # Switch to iNiR (iRiS Island)
 dusky_shell_switch.sh --inir-ii         # Switch to iNiR (Material ii)
 dusky_shell_switch.sh --inir-waffle     # Switch to iNiR (Windows 11 Waffle)
 dusky_shell_switch.sh --skwd-mini       # Switch to Skwd Mini (Rust Shell)
+dusky_shell_switch.sh --vitreus         # Switch to Vitreus (pleamar scenes)
 
 # Status & Utilities
 dusky_shell_switch.sh --status          # Prints current active shell
-dusky_shell_switch.sh --toggle          # Cycles to next available shell
+dusky_shell_switch.sh --toggle          # dusky -> serpantinum -> inir -> skwd-mini -> vitreus -> dusky
 dusky_shell_switch.sh --autostart       # Restores previously active shell on login
+dusky_shell_switch.sh --ensure-running  # Starts the active shell again if it is gone
 dusky_shell_switch.sh --menu            # Opens the LayerShell GUI switcher
 ```
 
@@ -47,6 +49,7 @@ dusky_shell_switch.sh --menu            # Opens the LayerShell GUI switcher
   - `4`, `m`, `M`: Select iNiR (Material ii).
   - `5`, `w`, `W`: Select iNiR (Waffle).
   - `6`: Select Skwd Mini.
+  - `7`, `v`, `V`: Select Vitreus.
   - `Up` / `k` / `Down` / `j`: Arrow navigation.
   - `Enter` / `Space`: Confirm and apply.
   - `Escape` / `q`: Close menu without changes.
@@ -104,3 +107,16 @@ kill_inir_all() {
     pkill -9 -f "applycolor.sh" 2>/dev/null || true
 }
 ```
+
+---
+
+## 6. Vitreus Teardown (Keepers and the Screen Lock)
+
+Vitreus is not a Quickshell shell: each scene is a `pleamar --scene ...` process under a `vitreus-keep` respawn loop. `kill_vitreus_all`, called first by every `apply_*` function:
+
+1. Returns at once if nothing of Vitreus is running.
+2. **Refuses to switch (exit 1) while Vitreus holds the screen lock.** Killing a locker leaves the session locked with nothing to type into.
+3. Sends `TERM` to the keepers before the scenes. Keepers give Hyprland its gaps back on `TERM`; `KILL` would skip that.
+4. Waits up to 2 seconds, kills what is left, starts `hypridle.service` if Caffeine was on, and runs `hyprctl reload config-only`.
+
+Details: [vitreus/01_SCENES_AND_ARCHITECTURE.md](vitreus/01_SCENES_AND_ARCHITECTURE.md).

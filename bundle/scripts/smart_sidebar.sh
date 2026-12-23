@@ -11,6 +11,9 @@ case "$ACTIVE_SHELL" in
     skwd-mini)
         exec "$HOME/.local/bin/skwd-mini" --socket "${XDG_RUNTIME_DIR:-/run/user/$UID}/skwd-mini-bar/control.sock" --send '{"popup":"power"}'
         ;;
+    vitreus)
+        exec "$HOME/.local/bin/pleamar" --say vitreus "emit desk_toggle"
+        ;;
     *)
         # Dusky native: leave fullscreen
         exec hyprctl dispatch fullscreen 0

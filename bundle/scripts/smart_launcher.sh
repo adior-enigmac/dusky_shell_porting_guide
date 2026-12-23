@@ -11,6 +11,9 @@ case "$ACTIVE_SHELL" in
     skwd-mini)
         exec "$HOME/.local/bin/skwd-launcher-mini" --toggle
         ;;
+    vitreus)
+        exec "$HOME/.local/bin/pleamar" --say vitreus "emit launch_toggle"
+        ;;
     *)
         pkill -x rofi 2>/dev/null || true
         exec dusky-run rofi -show drun

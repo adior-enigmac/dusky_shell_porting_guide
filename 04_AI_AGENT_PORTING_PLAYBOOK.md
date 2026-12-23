@@ -20,6 +20,8 @@ This playbook is the primary operational prompt, architectural reference, and ex
 > 11. **Pre-Flight Backup & Safe Rollback**: Always create a timestamped backup (`safe_config_merger.py --backup`) before editing user configs. If any syntax error or runtime crash occurs, immediately execute a safe rollback (`safe_config_merger.py --rollback`).
 > 12. **Non-Destructive Merging**: Never overwrite or replace `keybinds.lua`, `window_rules.lua`, or `matugen/config.toml`. Users have existing custom bindings and application templates. Safely merge snippets without clobbering existing configuration.
 > 13. **Consult Ubaid's Journey Docs When Stuck**: If an AI agent encounters unhandled behavior or crashes, it should not guess. It should consult the subshell archives in `serpantinum/` and `inir/`, which document Ubaid's real-world engineering journey, root-cause analyses, and solutions.
+> 14. **Never Run an Upstream Installer Blindly**: Read it first. If it edits Hyprland, hypridle, GTK, the display manager or default applications, write a small pinned installer that copies only the shell (example: `bundle/vitreus/install_vitreus.sh`).
+> 15. **Never Kill a Shell That Holds the Screen Lock**: Under `ext-session-lock` the session then stays locked with no lock screen. The switcher must refuse until it is unlocked.
 
 ---
 
@@ -284,3 +286,22 @@ Run through the complete interactive test suite:
 - [ ] Changing wallpaper in `skwd-wall-v2` updates the shell's palette via Matugen.
 - [ ] Changing wallpaper in the shell's settings updates `skwd-wall-still` and Dusky state.
 - [ ] GTK3/GTK4 apps, Thunar, and icons retain `Papirus-Dark` and `dusky-matugen-b`.
+
+---
+
+## Appendix: Shells That Are Not Quickshell
+
+The phases above are the same, only the tools differ. Vitreus (pleamar, Rust + Vulkan) is the worked example:
+
+| Question | Quickshell shells | Vitreus |
+| :--- | :--- | :--- |
+| Process pattern | `qs` / `quickshell` | `pleamar --scene <dir>/...` under `vitreus-keep` |
+| IPC | `qs ipc call ...` | `pleamar --say <scene> "emit ..."` |
+| Reload after an edit | restart needed | scenes reload on save; environment and surfaces need a restart |
+| Colours | Matugen JSON read by QML | Matugen JSON behind a private `iris` shim |
+| Wallpaper path | config key | Matugen JSON behind a private `awww` shim |
+| Desktop clicks | transparent `background` canvas | canvas on the `bottom` layer, because `skwd-wall` may re-create its surface on top (V-13) |
+
+**Private shims**: when a shell calls a system tool whose answer is wrong on Dusky, put a script with the same name in the shell's own folder and add it to `PATH` only in that shell's launcher. The rest of the system keeps the real tool.
+
+**Source patches**: exact replacements that must match once, applied to a staged copy, all or nothing. A changed upstream then stops the installer instead of leaving a half-patched shell.

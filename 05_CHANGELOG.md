@@ -1,6 +1,42 @@
 # Changelog & Modification Audit Log
 
-This document records all modifications made to establish the standalone Dusky Linux Multi-Shell ecosystem (Dusky Native, Serpantinum, and iNiR).
+This document records all modifications made to establish the standalone Dusky Linux Multi-Shell ecosystem (Dusky Native, Serpantinum, iNiR, Skwd Mini, and Vitreus).
+
+---
+
+### [2026-12-23 09:20] Last-Used Shell Restored at Login (G-05) + Wallpaper Wait (G-08)
+- **Target**: Start the last active shell after a reboot, without covering a video wallpaper.
+- **Backup**: `~/.config/dusky_multishell_backups/pre_vitreus_20261223/autostart.lua.before_autostart`.
+- **Files Modified**:
+  - `~/.config/hypr/edit_here/source/autostart.lua`: `waybar_toggle.sh` replaced by `dusky_shell_switch.sh --autostart`.
+  - `sync_wallpaper.sh` (live and `bundle/scripts/`): waits up to 20 s for `skwd-walld` to know the wallpaper.
+- **Verification**: `--autostart` started from Hyprland with no shell running: Vitreus complete, one notification owner. Simulated login with `skwd-helm` silent for the first seconds: the script waited, `skwd-wall-still` was not started, the video kept its process. Not yet verified with a real reboot.
+- **Docs Updated**: `troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md`, `vitreus/00_PREREQUISITES_AND_DEPENDENCIES.md` (memory table).
+
+---
+
+### [2026-12-23 09:10] Vitreus Integration on the pleamar Runtime (V-01 to V-15) + Video Wallpaper & Merger Fixes (G-08, G-09)
+- **Target**: Port Vitreus (`3abe9fe`, runtime pleamar `1214261` / 0.8.16) as a seventh switcher entry. Dusky keeps wallpaper, colours, keybinds, GTK/Qt theming, idle and power management.
+- **Backup**: `~/.config/dusky_multishell_backups/pre_vitreus_20261223/`, plus the merger's own `backup_20261223_*` folders.
+- **Installer (`bundle/vitreus/`, Created)**:
+  - `install_vitreus.sh`: pinned sources, build, staged copy, 18 patches, scene check, physical deploy, first-start settings, fonts. No sudo.
+  - `dusky_patches.py`: wallpaper and palette sources, picker redirect, borders, no files in `~/.config/hypr`, GTK skin, hypridle, updater, desktop click layer.
+  - `dusky-bin/{awww,iris}`: shims visible to Vitreus only.
+- **Scripts** (live and `bundle/scripts/`):
+  - `dusky_shell_switch.sh`: `apply_vitreus`, `kill_vitreus_all` (refuses while locked), `--vitreus`, `--toggle`, `--autostart`, `--ensure-running`.
+  - `dusky_shell_switcher.py`: entry 7 (`7` / `V`).
+  - `smart_{launcher,control_center,sidebar,panel,clipboard,lock,bar_toggle}.sh`: Vitreus routes.
+  - `osd_router.sh`: Vitreus counts as a shell with its own OSD.
+  - `sync_wallpaper.sh` (G-08): asks `skwd-helm current` first and leaves a playing video alone.
+  - `safe_config_merger.py` (G-09): appends only missing `[templates.*]` blocks.
+- **Matugen**: `vitreus-palette.json` and `[templates.vitreus]` -> `~/.cache/dusky-vitreus/palette.json`, with a hook that tells the running shell.
+- **Verification**:
+  - Vitreus switched to and from `dusky`, `serpantinum`, `inir-iris`, `inir-ii`, `inir-waffle` and `skwd-mini`: one shell at a time, correct notification owner, workspace kept, gaps, rounding and layout unchanged, the video wallpaper kept its process.
+  - `--toggle`, `--autostart`, `--ensure-running`, recovery of a killed scene, refusal while locked, installer refusal while running.
+  - Launcher, Control Center, myPad, overview, clipboard, lock, auto-hide, notifications, volume and brightness OSD, `skwd-wall-v2` redirect, desktop right click.
+  - Wallpaper changed from outside and inside Vitreus: palette, borders and lens followed. No `vitreus_*` file in `~/.config/hypr`, no config errors.
+  - Not tested: several monitors, suspend/resume, a full reboot, unlocking by typing the password.
+- **Docs Updated**: `vitreus/` (Created), `assets/screenshots/vitreus_*.png`, `assets/screenshots/shell_switcher.png`, `README.md`, `00_MASTER_INDEX.md`, `00_AI_AGENT_AUTONOMOUS_INSTALLER_GUIDE.md`, `01_UNIVERSAL_SWITCHER_ENGINE.md`, `02_SMART_DISPATCHERS_AND_DYNAMIC_KEYBINDS.md`, `03_WALLPAPER_AND_THEME_RULES.md`, `04_AI_AGENT_PORTING_PLAYBOOK.md`, `PROMPT_FOR_AI_AGENTS.md`, `bundle/README.md`, `troubleshoot/`.
 
 ---
 

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Dusky shim, on the PATH of Vitreus's own processes only (see bin/vitreus-keep).
+# In Dusky the wallpaper belongs to skwd-wall, so what the real awww shows is stale. `query` answers with the picture
+# matugen last read (for a video or a Wallpaper Engine scene: its still), and `img` hands the picture to skwd-wall.
+PALETTE="${XDG_CACHE_HOME:-$HOME/.cache}/dusky-vitreus/palette.json"
+DARK_WAL="${XDG_CONFIG_HOME:-$HOME/.config}/dusky/settings/dusky_theme/dark_wal"
+
+case "${1:-}" in
+    query)
+        wall="$(jq -r '.wallpaper // empty' "$PALETTE" 2>/dev/null)"
+        [[ -n "$wall" && -f "$wall" ]] || wall="$(head -n 1 "$DARK_WAL" 2>/dev/null)"
+        [[ -n "$wall" && -f "$wall" ]] || exit 1
+        hyprctl monitors -j 2>/dev/null | jq -r --arg w "$wall" \
+            '.[] | ": \(.name): \(.width)x\(.height), scale: \(.scale), currently displaying: image: \($w)"'
+        ;;
+    img)
+        [[ -n "${2:-}" ]] || exit 1
+        exec skwd-helm apply "$2"
+        ;;
+    *)
+        exec /usr/bin/awww "$@"
+        ;;
+esac

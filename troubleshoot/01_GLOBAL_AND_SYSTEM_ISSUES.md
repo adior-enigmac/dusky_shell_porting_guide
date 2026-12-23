@@ -159,6 +159,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("$HOME/user_scripts/hypr/dusky_shell_switch.sh --autostart")
 end)
 ```
+Remove or comment out a `waybar_toggle.sh` line in the same block: for Dusky the switcher starts Waybar itself, and with another shell active Waybar would appear next to it.
 
 ---
 
@@ -195,4 +196,52 @@ All teardown routines in `dusky_shell_switch.sh` use dual-matching patterns:
 ```bash
 pkill -9 -f "(/usr/bin/)?(qs|quickshell).*(inir)" 2>/dev/null || true
 pkill -9 -f "(/usr/bin/)?(qs|quickshell).*[sS]hell\.qml" 2>/dev/null || true
+```
+
+---
+
+## G-08: Shell Switch Covers a Video Wallpaper with an Old Image
+
+* **Status:** `[FIXED]`
+* **Affected Components:** `~/user_scripts/hypr/sync_wallpaper.sh`, `bundle/scripts/sync_wallpaper.sh`
+* **Symptoms:**
+  - With a video or Wallpaper Engine wallpaper, switching to any shell shows an older static image.
+  - Colours are generated from that older image.
+
+### Root Cause Analysis
+Every shell switch runs `sync_wallpaper.sh` without a path. It asked `awww query`, but `awww` only knows the last *image* it was given; videos and scenes are drawn by `skwd-wall`. The script then started `skwd-wall-still` with the old image, over the wallpaper that was playing.
+
+### Solution & Remediation
+1. Ask the owner first: `skwd-helm current --json`.
+2. `static`: use its path, as before.
+3. Anything else: use the still from `~/.cache/skwd-wall-v2/last-wallpaper.json` for the palette only. `skwd-wall-still` is not started, the `skwd` config is not touched, and colours are refreshed with `skwd-helm retheme`.
+4. Right after login `skwd-walld` has not restored the wallpaper yet and has no answer. The script asks again every 0.5 s for up to 20 s while `skwd-walld.service` is active, instead of falling back to an old image. This matters as soon as a shell is autostarted (G-05).
+
+### Verification
+```bash
+pgrep -x skwd-wall-vk                      # note the PID while a video is playing
+~/user_scripts/hypr/sync_wallpaper.sh
+pgrep -x skwd-wall-vk                      # same PID
+pgrep -f skwd-wall-still                   # nothing
+```
+
+---
+
+## G-09: Matugen Merge Appends Blocks That Already Exist
+
+* **Status:** `[FIXED]`
+* **Affected Components:** `bundle/scripts/safe_config_merger.py`
+* **Symptoms:**
+  - `--merge` fails validation and rolls back on a system where only some templates are configured.
+
+### Root Cause Analysis
+If one required `[templates.*]` key was missing, the merger appended the **whole** snippet. Blocks that were already there appeared twice, which is invalid TOML, so validation failed and everything was rolled back. `skwd_mini` was also not in the list of required keys, so it was never reported as missing.
+
+### Solution & Remediation
+`split_template_blocks()` cuts the snippet into its `[templates.*]` blocks, and only the missing ones are appended. New templates need no change in the merger's key list.
+
+### Verification
+```bash
+python3 bundle/scripts/safe_config_merger.py --merge
+python3 -c "import tomllib,os; print(len(tomllib.load(open(os.path.expanduser('~/.config/matugen/config.toml'),'rb'))['templates']))"
 ```
