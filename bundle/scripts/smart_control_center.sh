@@ -20,6 +20,10 @@ case "$ACTIVE_SHELL" in
         exec "$HOME/.local/bin/pleamar" --say vitreus "emit controls_toggle"
         ;;
     *)
+        # Dusky Center replaced the old control center, which was started over D-Bus.
+        if command -v dusky_center >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/dusky_center" ]]; then
+            exec dusky-run "$(command -v dusky_center || echo "$HOME/.local/bin/dusky_center")"
+        fi
         exec gdbus call --session --dest com.github.dusky.controlcenter --object-path /com/github/dusky/controlcenter --method org.freedesktop.Application.Activate "{}"
         ;;
 esac

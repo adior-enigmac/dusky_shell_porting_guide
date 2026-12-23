@@ -129,6 +129,7 @@ chmod +x "$HOME/user_scripts/hypr"/*.sh "$HOME/user_scripts/hypr"/*.py
 9. `sync_wallpaper.sh`: Bidirectional wallpaper & Matugen palette synchronizer.
 10. `smart_panel.sh`, `smart_bar_toggle.sh`: Panel/overview (`SUPER + ALT + SPACE`) and bar visibility (`ALT + 9`).
 11. `osd_router.sh`: Belongs in `~/user_scripts/mako_osd/osd_router/`, not in `~/user_scripts/hypr/`.
+12. `dusky_shell_update.sh`: Updates Serpantinum and iNiR without losing patches ([06_UPDATING_SHELLS.md](06_UPDATING_SHELLS.md)). Never run upstream's installers or updaters.
 
 ---
 
@@ -603,10 +604,10 @@ Report the rollback details to the user and explain the cause.
 * **Symptom**: Two bars or docks appear simultaneously on screen.
 * **Root Cause**: Serpantinum was invoked via `quickshell`, while iNiR was invoked via `qs` (`/usr/bin/qs`). A simple `pkill -f quickshell` misses `qs`, leaving the previous shell alive.
 * **Remedy**:
-  Ensure process teardown in `dusky_shell_switch.sh` uses dual-regex:
+  Ensure process teardown in `dusky_shell_switch.sh` matches both programs, tied to the start of the command line (G-10). Never match `qs` or `quickshell` alone: other programs such as Duskytunes use them too.
   ```bash
-  pkill -9 -f "(/usr/bin/)?(qs|quickshell).*(inir)" 2>/dev/null || true
-  pkill -9 -f "(/usr/bin/)?(qs|quickshell)( |$)" 2>/dev/null || true
+  pkill -9 -f "^([^ ]*/)?(inir-shell |(quickshell|qs) .*quickshell/inir)" 2>/dev/null || true
+  pkill -9 -f "^([^ ]*/)?(quickshell|qs) .*quickshell/([^ ]*/)?[sS]hell\.qml" 2>/dev/null || true
   ```
 
 ### 11.6 Blurred Wallpaper or Frozen Screenshot Selector

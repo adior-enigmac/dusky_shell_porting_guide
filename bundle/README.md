@@ -12,6 +12,7 @@ bundle/
 ├── scripts/
 │   ├── dusky_shell_switcher.py       # GTK LayerShell Universal GUI Switcher
 │   ├── dusky_shell_switch.sh         # Headless CLI shell switcher backend
+│   ├── dusky_shell_update.sh         # Updates Serpantinum and iNiR, keeps Dusky's patches
 │   ├── safe_config_merger.py         # Non-destructive config merger, backup & rollback engine
 │   ├── smart_launcher.sh             # Shell-aware launcher (Alt+Space)
 │   ├── smart_control_center.sh       # Shell-aware control center (Super+Space)
@@ -57,11 +58,12 @@ bash bundle/vitreus/install_vitreus.sh
 | :--- | :--- | :--- |
 | `dusky_shell_switcher.py` | `Super+Ctrl+S` | Interactive animated GTK GUI for switching shells with mouse or number keys (`1-7`). |
 | `dusky_shell_switch.sh` | CLI | Shuts down active shell daemons cleanly, applies configuration overrides, starts target shell, and announces status. |
+| `dusky_shell_update.sh` | CLI | Updates Serpantinum and iNiR by three-way merge, with backup, start test and automatic undo. See [06_UPDATING_SHELLS.md](../06_UPDATING_SHELLS.md). |
 | `safe_config_merger.py` | CLI / Tool | Creates pre-flight backups, safely merges snippets without overwriting user configs, validates syntax, and triggers rollback if needed. |
 | `smart_launcher.sh` | `Alt+Space` | Routes to Dusky Rofi (`dusky-run rofi`), Serpantinum launcher (`qs-applauncher`), or iNiR overview (`quickshell:overview`). |
 | `smart_control_center.sh` | `Super+Space` | Routes to Dusky GTK Control Center, Serpantinum syspanel (`qs-master`), iNiR Waffle Action Center (`wactionCenter`), or iNiR control panel (`controlPanel`). |
 | `smart_lock.sh` | `Super+M` | Routes to Hyprlock, Serpantinum lock (`lock.sh`), or iNiR session lock (`inir lock activate`). |
-| `smart_sidebar.sh` | `Super+Esc` | Leaves fullscreen in Dusky native (`fullscreen 0`), toggles Serpantinum Quickactions sidebar (`floating`), or toggles iNiR right sidebar (`sidebarRight`). |
+| `smart_sidebar.sh` | `Super+Esc` | Leaves fullscreen in Dusky native, toggles Serpantinum Quickactions sidebar (`floating`), or toggles iNiR right sidebar (`sidebarRight`, in Waffle the notification center). |
 | `smart_clipboard.sh` | `Super+V` | Routes to Dusky Terminal/Rofi clipboard, Serpantinum spotlight clipboard (`qs-clipboard`), or iNiR clipboard panel (`clipboard`). |
 | `sync_wallpaper.sh` | Hook / CLI | Syncs wallpaper path and triggers Matugen dynamic palettes across all shells. A playing video or Wallpaper Engine wallpaper is left alone. |
 | `smart_panel.sh`, `smart_bar_toggle.sh` | `Super+Alt+Space`, `Alt+9` | Panel or overview, and bar visibility, per shell. |

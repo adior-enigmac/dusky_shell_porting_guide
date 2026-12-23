@@ -2,6 +2,9 @@
 
 This document is an exhaustive, production-grade guide designed for any developer or AI agent to port **iNiR** onto Dusky Linux (Arch Linux + Hyprland Lua) with native integration, 3 switchable subshells, and zero conflicts.
 
+> [!IMPORTANT]
+> Update only with `~/user_scripts/hypr/dusky_shell_update.sh`, never with upstream's installer or updater: [06_UPDATING_SHELLS.md](../06_UPDATING_SHELLS.md).
+
 ---
 
 ## 1. System Architecture & Coexistence
@@ -133,7 +136,7 @@ All keybindings route dynamically through smart dispatchers in `~/user_scripts/h
 | **Alt + Space** | Rofi App Launcher | Serpantinum Launcher | `inir overview toggle` |
 | **Super + M** | Dusky Hyprlock | Serpantinum Lock Screen | `inir lock lock` |
 | **Super + Space** | GTK Control Center | Serpantinum Settings | `inir controlPanel toggle` |
-| **Super + Escape**| Leave Fullscreen | Serpantinum System Sidebar (`qs_manager.sh toggle system`) | `inir sidebarRight toggle` |
+| **Super + Escape**| Leave Fullscreen | Serpantinum System Sidebar (`qs_manager.sh toggle system`) | `inir sidebarRight toggle` (Waffle: `inir wnotificationCenter toggle`) |
 
 ---
 

@@ -44,7 +44,7 @@ systemctl --user daemon-reload
    - Unmasks `skwd-mini-notify.service`.
    - Saves `~/.local/state/dusky/active_shell` as `skwd-mini`.
    - Syncs wallpaper (`sync_wallpaper.sh`) without disturbing `skwd-walld.service` / `skwd-wall-still`.
-   - Starts `skwd-mini.service`, `skwd-mini-notify.service`, `skwd-mini-tray.service`, `skwd-mini-mail.service`, and `skwd-mini-weather@*.timer`.
+   - Starts `skwd-mini.service`, `skwd-mini-notify.service`, `skwd-mini-tray.service`, `skwd-mini-mail.service`, and, if a weather city is set, `skwd-mini-weather@*.timer`. All of them stop when another shell is chosen.
 2. **Switching AWAY from `skwd-mini`** (`kill_skwd_mini_all`):
    - Masks `skwd-mini-notify.service` so D-Bus cannot auto-activate it behind another shell.
    - Stops all `skwd-mini*.service` units and terminates any stray `skwd-mini` / `skwd-*-mini` processes (leaving `skwd-walld` and `skwd-wall-still` untouched).

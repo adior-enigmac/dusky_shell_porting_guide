@@ -2,6 +2,9 @@
 
 This document is an exhaustive, production-grade guide designed for any developer or AI agent to port **Serpantinum** onto a pristine installation of Dusky Linux (Arch Linux + Hyprland Lua) with identical design, seamless integration, and zero conflicts.
 
+> [!IMPORTANT]
+> Update only with `~/user_scripts/hypr/dusky_shell_update.sh`, never with upstream's installer or updater: [06_UPDATING_SHELLS.md](../06_UPDATING_SHELLS.md).
+
 ---
 
 ## 1. Architecture Overview
@@ -141,14 +144,11 @@ hl.layer_rule({
 
 - **Start**:
   ```bash
-  serpantinumd start &
-  bash ~/.config/quickshell/guide/wellbeing/launch_daemon.sh &
+  serpantinumd start &      # starts the screen time tracker itself (S-18)
   ```
 - **Stop**:
   ```bash
-  killall -9 quickshell 2>/dev/null || true
-  pkill -9 -f "serpantinumd" 2>/dev/null || true
-  pkill -9 -f "focus_daemon.py" 2>/dev/null || true
+  ~/user_scripts/hypr/dusky_shell_switch.sh --dusky      # stops the daemon first, then everything it started
   ```
 
 ---

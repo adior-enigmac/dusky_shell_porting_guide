@@ -32,7 +32,7 @@ Unlike simple status-bar switchers, this system controls the entire presentation
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │             dusky_shell_switch.sh (Atomic Backend Engine)              │
-│  - flock mutex lock at /tmp/dusky_shell_switch.lock                    │
+│  - Lock at $XDG_RUNTIME_DIR/dusky_shell_switch.lock                    │
 │  - State persistence at ~/.local/state/dusky/active_shell              │
 └───────────────────┬────────────────────────────────┬───────────────────┘
                     │                                │

@@ -4,6 +4,40 @@ This document records all modifications made to establish the standalone Dusky L
 
 ---
 
+### [2026-12-23 10:15] Audit of All Shells: Lock, Shortcuts, Teardown, Settings (G-10 to G-15, S-18)
+- **Target**: Find what does not work in any shell and make switching safe in unusual situations.
+- **Backup**: `~/.config/dusky_multishell_backups/pre_hardening_20261223/`.
+- **Files Modified** (live and `bundle/`):
+  - `dusky_shell_switch.sh`: patterns tied to programs, installation and lock checks before anything is stopped, new lock, one tracker for Serpantinum, weather timer stopped.
+  - `smart_lock.sh`: `hyprlock` if the shell did not lock. `smart_sidebar.sh`, `smart_control_center.sh`, `smart_panel.sh`, `smart_bar_toggle.sh`: dead routes replaced.
+  - `sync_wallpaper.sh`, `matugen_config_snippet.toml`: settings replaced in one step, any file name works.
+  - `osd_router.sh`: detects Quickshell by program. `safe_config_merger.py`: rolls back on any error, corrects older installations. `dusky_shell_update.sh`: waits for a running switch.
+  - `~/.config/hypr/hypridle.conf`, `~/.config/matugen/config.toml` (live).
+- **Verification**:
+  - Every shortcut opened and closed in Dusky, Serpantinum, the three iNiR families and Skwd Mini, and run in Vitreus before the changes (its routes are unchanged). No process left after leaving a shell.
+  - Two switches at once, a full `--toggle` round, crash recovery with `--ensure-running`, a missing Vitreus scene.
+  - With stand-ins: lock fallback (12 cases), switch while locked, shells not installed, stale lock, wallpaper names with spaces, quotes and umlauts, 196 reads during writes without a broken file, merger rollback.
+  - Not tested: the real lock screens of Serpantinum, iNiR and Skwd Mini, because they need the password; suspend; several monitors.
+- **Known, not part of this port**: Dusky's `network_meter.service` is still enabled but its script is gone, so it fails at login.
+- **Docs Updated**: `01_UNIVERSAL_SWITCHER_ENGINE.md`, `02_SMART_DISPATCHERS_AND_DYNAMIC_KEYBINDS.md`, `04_AI_AGENT_PORTING_PLAYBOOK.md`, installer guide, prompt, porting masters, issue guides and trackers.
+
+---
+
+### [2026-12-23 09:40] Shell Updater for Serpantinum & iNiR + Teardown Fixes (S-17, G-10)
+- **Target**: Update Serpantinum and iNiR without losing Dusky's patches.
+- **Backup**: `~/.config/dusky_multishell_backups/serpantinum_update_20261223_093103/`.
+- **Files Modified** (live and `bundle/scripts/`):
+  - `dusky_shell_update.sh` (Created): three-way merge, backup, checksums, start test, automatic undo, `--rollback`.
+  - `dusky_shell_switch.sh`: stops `serpantinum-core` and its trackers (S-17); kill patterns no longer match editors (G-10).
+- **Serpantinum**: updated `6e6d8319` -> `d954444a` (still 2.7.4, 29 files). All 19 patched or added files kept. iNiR 3.2.1 was already current.
+- **Verification**:
+  - Live: Serpantinum update with start test; an update that cannot load was detected and undone, files byte-identical; the start test passed for Iris, ii and Waffle; return to Vitreus each time, GTK CSS unchanged after the update.
+  - Copies of the live files in a throwaway home: dry run, conflict with `--continue` and `--abort`, wrong checksum, broken file after a merge, interruption while copying (`TERM` and `KILL`), replaced daemon and runtime, plugin that needs a newer base, older version with `--to`, two undo steps.
+  - Not tested: a real iNiR update, because there is none yet. It was simulated with an artificial base commit and Iris package.
+- **Docs Updated**: `06_UPDATING_SHELLS.md` (Created), `README.md`, `00_MASTER_INDEX.md`, `00_AI_AGENT_AUTONOMOUS_INSTALLER_GUIDE.md`, `01_UNIVERSAL_SWITCHER_ENGINE.md`, `PROMPT_FOR_AI_AGENTS.md`, `bundle/README.md`, porting masters, issue trackers.
+
+---
+
 ### [2026-12-23 09:20] Last-Used Shell Restored at Login (G-05) + Wallpaper Wait (G-08)
 - **Target**: Start the last active shell after a reboot, without covering a video wallpaper.
 - **Backup**: `~/.config/dusky_multishell_backups/pre_vitreus_20261223/autostart.lua.before_autostart`.

@@ -18,7 +18,8 @@ is_quickshell_shell() {
             return 0
         fi
     fi
-    if pgrep -f "quickshell.*[sS]hell\.qml" >/dev/null 2>&1; then
+    # Quickshell itself: an editor that has a Shell.qml open must not silence the OSD.
+    if pgrep -f '^([^ ]*/)?(quickshell|qs) .*quickshell/([^ ]*/)?[sS]hell\.qml' >/dev/null 2>&1; then
         return 0
     fi
     return 1

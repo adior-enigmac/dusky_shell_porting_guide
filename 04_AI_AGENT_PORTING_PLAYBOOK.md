@@ -190,7 +190,7 @@ case "$ACTIVE_SHELL" in
     serpantinum) exec bash "$HOME/.config/quickshell/scripts/settings.sh" toggle ;;
     inir*)       exec inir controlPanel toggle ;;
     <new_shell>) exec <new_shell_cc_cmd> ;;
-    *)           exec gdbus call --session --dest com.github.dusky.controlcenter ... ;;
+    *)           exec dusky-run dusky_center ;;
 esac
 ```
 
@@ -200,7 +200,7 @@ case "$ACTIVE_SHELL" in
     serpantinum) exec bash "$HOME/.config/quickshell/scripts/qs_manager.sh" toggle system ;;
     inir*)       exec inir sidebarRight toggle ;;
     <new_shell>) exec <new_shell_sidebar_cmd> ;;
-    *)           exec hyprctl dispatch fullscreen 0 ;;
+    *)           exec hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" })' ;;
 esac
 ```
 

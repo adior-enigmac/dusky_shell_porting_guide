@@ -39,14 +39,14 @@ post_hook   = '''
 
     # Serpantinum settings
     if [[ -f "$HOME/.config/serpantinum/settings.json" ]]; then
-      WALLPAPER="$WALLPAPER" python3 -c "import json, os; p=os.path.expanduser('~/.config/serpantinum/settings.json'); f=open(p,'r'); d=json.load(f); f.close(); d['wallpaper']=os.environ['WALLPAPER']; f=open(p,'w'); json.dump(d,f,indent=2); f.close()" 2>/dev/null || :
+      WALLPAPER="$WALLPAPER" python3 -c "import json, os; p=os.path.expanduser('~/.config/serpantinum/settings.json'); f=open(p,'r'); d=json.load(f); f.close(); d['wallpaper']=os.environ['WALLPAPER']; t=p+'.dusky-new'; f=open(t,'w'); json.dump(d,f,indent=2,ensure_ascii=False); f.close(); os.chmod(t, os.stat(p).st_mode & 0o777); os.replace(t,p)" 2>/dev/null || :
     fi
 
     # iNiR config & path
     mkdir -p "$HOME/.local/state/quickshell/user/generated/wallpaper"
     printf '%s\n' "$WALLPAPER" > "$HOME/.local/state/quickshell/user/generated/wallpaper/path.txt"
     if [[ -f "$HOME/.config/inir/config.json" ]]; then
-      WALLPAPER="$WALLPAPER" python3 -c "import json, os; p=os.path.expanduser('~/.config/inir/config.json'); f=open(p,'r'); d=json.load(f); f.close(); d.setdefault('background',{})['wallpaperPath']=os.environ['WALLPAPER']; f=open(p,'w'); json.dump(d,f,indent=4); f.close()" 2>/dev/null || :
+      WALLPAPER="$WALLPAPER" python3 -c "import json, os; p=os.path.expanduser('~/.config/inir/config.json'); f=open(p,'r'); d=json.load(f); f.close(); d.setdefault('background',{})['wallpaperPath']=os.environ['WALLPAPER']; t=p+'.dusky-new'; f=open(t,'w'); json.dump(d,f,indent=4,ensure_ascii=False); f.close(); os.chmod(t, os.stat(p).st_mode & 0o777); os.replace(t,p)" 2>/dev/null || :
     fi
   fi
 '''

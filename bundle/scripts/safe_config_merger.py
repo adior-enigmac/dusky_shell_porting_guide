@@ -28,6 +28,7 @@ HYPR_EDIT_RULES = os.path.join(HYPR_DIR, "edit_here", "source", "window_rules.lu
 HYPR_SRC_RULES = os.path.join(HYPR_DIR, "source", "window_rules.lua")
 MATUGEN_CONFIG = os.path.join(HOME, ".config", "matugen", "config.toml")
 SERPANTINUM_SETTINGS = os.path.join(HOME, ".config", "serpantinum", "settings.json")
+HYPRIDLE_CONFIG = os.path.join(HYPR_DIR, "hypridle.conf")
 INIR_CONFIG = os.path.join(HOME, ".config", "inir", "config.json")
 
 
@@ -44,6 +45,9 @@ def log(msg, level="INFO"):
 def verify_lua(file_path):
     """Verifies syntax of a Lua file using luac -p."""
     if not os.path.exists(file_path):
+        return True
+    if not shutil.which("luac"):
+        log(f"luac is not installed: {file_path} was not checked", "WARN")
         return True
     res = subprocess.run(["luac", "-p", file_path], capture_output=True, text=True)
     if res.returncode != 0:
@@ -85,7 +89,8 @@ def create_backup():
         HYPR_SRC_RULES,
         MATUGEN_CONFIG,
         SERPANTINUM_SETTINGS,
-        INIR_CONFIG
+        INIR_CONFIG,
+        HYPRIDLE_CONFIG
     ]
 
     backed_up_count = 0
@@ -347,6 +352,46 @@ def merge_keybinds():
         return False
 
 
+def write_atomic(path, text):
+    """Replaces a file in one step, keeping its mode and following links."""
+    path = os.path.realpath(path)
+    tmp = path + ".dusky-new"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    shutil.copymode(path, tmp)
+    os.replace(tmp, path)
+
+
+def upgrade_existing():
+    """Corrects lines that earlier versions of this guide, or an older Hyprland, left behind."""
+    if os.path.exists(HYPRIDLE_CONFIG) and os.path.exists(os.path.join(HYPR_DIR, "hyprland.lua")):
+        # With a Lua config Hyprland rejects "dispatch dpms off": the screen never turned off (G-13).
+        with open(HYPRIDLE_CONFIG, "r", encoding="utf-8") as f:
+            old = f.read()
+        new = old
+        for word, action in (("off", "disable"), ("on", "enable")):
+            lua = f"hyprctl dispatch 'hl.dsp.dpms({{ action = \"{action}\" }})' || hyprctl dispatch dpms {word}"
+            new = re.sub(rf"(=[ \t]*)hyprctl dispatch dpms {word}\b", lambda m: m[1] + lua, new)
+        if new != old:
+            write_atomic(HYPRIDLE_CONFIG, new)
+            log(f"Screen off commands corrected in {HYPRIDLE_CONFIG}. Restart hypridle.service.", "SUCCESS")
+    if os.path.exists(MATUGEN_CONFIG):
+        # The wallpaper hook wrote the shells' settings in place, while they were reading them (G-12).
+        with open(MATUGEN_CONFIG, "r", encoding="utf-8") as f:
+            old = f.read()
+        new = re.sub(
+            r"f=open\(p,'w'\); json\.dump\(d,f,indent=(\d)\); f\.close\(\)",
+            lambda m: f"t=p+'.dusky-new'; f=open(t,'w'); json.dump(d,f,indent={m[1]},ensure_ascii=False); f.close(); "
+                      "os.chmod(t, os.stat(p).st_mode & 0o777); os.replace(t,p)",
+            old,
+        )
+        if new != old:
+            write_atomic(MATUGEN_CONFIG, new)
+            log(f"Wallpaper hook corrected in {MATUGEN_CONFIG}.", "SUCCESS")
+            return verify_toml(MATUGEN_CONFIG)
+    return True
+
+
 def verify_all():
     """Verifies all user configuration files for syntax errors."""
     log("Verifying configuration syntax...", "INFO")
@@ -389,11 +434,13 @@ def main():
     elif cmd == "--merge":
         log("Starting safe configuration merge...", "INFO")
         backup_path = create_backup()
-        m_matugen = merge_matugen()
-        m_rules = merge_window_rules()
-        m_keys = merge_keybinds()
+        try:
+            merged = all([merge_matugen(), merge_window_rules(), merge_keybinds(), upgrade_existing()])
+        except Exception as e:
+            log(f"Merge stopped: {e!r}", "ERROR")
+            merged = False
 
-        if m_matugen and m_rules and m_keys:
+        if merged:
             log("All configurations merged successfully without syntax errors!", "SUCCESS")
             sys.exit(0)
         else:

@@ -39,7 +39,7 @@ First, determine what state my machine is in:
 Before touching any code or configs, you MUST read:
 1. `00_AI_AGENT_AUTONOMOUS_INSTALLER_GUIDE.md` (Master architecture and setup playbook)
 2. `troubleshoot/00_MASTER_ISSUE_TRACKER.md` (Master registry of all tracked defects: G-xx, S-xx, I-xx, V-xx)
-3. `troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md` (Systemwide issues: sleep crash G-01, keybind collision G-02, templates G-03, wallpaper sync G-04, workspace focus G-06, ghost processes G-07, video wallpaper sync G-08, Matugen merge G-09)
+3. `troubleshoot/01_GLOBAL_AND_SYSTEM_ISSUES.md` (Systemwide issues: sleep crash G-01, keybind collision G-02, templates G-03, wallpaper sync G-04, workspace focus G-06, ghost processes G-07, video wallpaper sync G-08, Matugen merge G-09, editors killed by a shell switch G-10, lock fallback G-11, half written settings G-12, Lua dispatch and screen off G-13, dead shortcuts G-14, switcher guards G-15)
 4. `serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md` (Serpantinum issues: clipboard preview S-01, scroll loop S-01, Matugen string S-02, entry casing S-03, Escape dismiss S-04, null screen S-05, sleep watchdog S-06, updater trap S-07, 2.3.1 merge S-08)
 5. `inir/troubleshooting/01_INIR_ISSUES_AND_FIXES.md` (iNiR issues: launcher return code I-01, Material glyphs I-02, toplevel wayland segfault I-03, lock button I-04, theme lockdown I-05)
 6. `skwd-mini/00_SKWD_MINI_PORTING_MASTER.md` (Skwd Mini Rust shell build, `--no-services` install, `skwd-mini-notify` isolation, smart dispatchers, and conflict-free keybind merge — **ask the user where their `skwd-mini` source resides first**)
@@ -109,6 +109,7 @@ Compare my local files against the troubleshooting guides and ensure EVERY fix i
   - Deploy the updated `dusky_shell_switch.sh`, `dusky_shell_switcher.py`, `smart_*.sh` and `sync_wallpaper.sh` to `~/user_scripts/hypr/`, and `osd_router.sh` to `~/user_scripts/mako_osd/osd_router/`.
   - Run `safe_config_merger.py --merge` to add `vitreus-palette.json` and `[templates.vitreus]`. No keybinds and no layer rules are needed.
   - Do not install `power-profiles-daemon` (conflicts with TLP) and do not add blur rules for the `pleamar` namespace.
+- **Upstream Updates**: update Serpantinum and iNiR only with `~/user_scripts/hypr/dusky_shell_update.sh` (`06_UPDATING_SHELLS.md`). Run `--check` and `--dry-run` first. On a conflict, resolve the listed files under `merge/`, then `--continue`; never copy an upstream tree over the live one.
 - **Video Wallpapers (`G-08`)**: `sync_wallpaper.sh` must ask `skwd-helm current --json` before `awww query`.
 
 ---

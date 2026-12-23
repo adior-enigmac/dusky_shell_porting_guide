@@ -13,7 +13,15 @@ State is tracked in standard XDG state directories:
 - `~/.local/state/dusky/active_bar`: Backward compatibility indicator (`waybar`, `serpantinum`, `inir`).
 
 ### Atomic Execution Guard
-To prevent race conditions when shortcuts are pressed rapidly, [`dusky_shell_switch.sh`](file:///home/ubaid/user_scripts/hypr/dusky_shell_switch.sh) uses an atomic directory lock (`/tmp/dusky_shell_switch.lock`) with stale-lock breaking (auto-cleared if older than 10 seconds).
+To prevent race conditions when shortcuts are pressed rapidly, [`dusky_shell_switch.sh`](file:///home/ubaid/user_scripts/hypr/dusky_shell_switch.sh) lets one switch run at a time. `$XDG_RUNTIME_DIR/dusky_shell_switch.lock` is a link that names its process ID, so a switch that was killed never blocks the next one.
+
+| Situation | Result |
+| :--- | :--- |
+| Another switch is running | Request dropped, exit code 75 |
+| The running shell holds the screen lock | Refused, exit code 1 (G-15) |
+| Shell asked for is not installed | Refused with a notification, the running shell stays |
+| Shell to restore at login or after a crash is not installed | Dusky starts instead |
+| `--toggle` | Skips shells that are not installed |
 
 ---
 
@@ -80,33 +88,24 @@ Different Quickshell-based shells launch under different binary names:
 
 A standard `killall quickshell` or `pkill -f quickshell.*inir` completely misses `/usr/bin/qs` processes, resulting in duplicate shells running simultaneously.
 
-### The Teardown Matrix in `dusky_shell_switch.sh`
-```bash
-kill_serpantinum_all() {
-    pkill -9 -f "quickshell.*shell.qml" 2>/dev/null || true
-    pkill -9 -f "qs.*shell.qml" 2>/dev/null || true
-    pkill -9 -f "serpantinumd" 2>/dev/null || true
-    pkill -9 -f "focus_daemon.py" 2>/dev/null || true
-    pkill -9 -f "cava.*quickshell" 2>/dev/null || true
-    pkill -9 -f "sys_fetcher.sh" 2>/dev/null || true
-    pkill -9 -f "current_focus.sh" 2>/dev/null || true
-    pkill -9 -f "art_fetch.sh" 2>/dev/null || true
-    pkill -9 -f "inotifywait.*serpantinum" 2>/dev/null || true
-    pkill -9 -f "inotifywait.*backlight" 2>/dev/null || true
-    rm -f /tmp/serpantinumd.pid /tmp/serpantinumd.lock 2>/dev/null || true
-}
+### The Teardown Rules in `dusky_shell_switch.sh`
+`pkill -f` sees whole command lines, so a loose pattern also kills editors, terminals and other Quickshell apps (G-10). Every pattern is tied to the program that runs:
 
-kill_inir_all() {
-    inir kill 2>/dev/null || true
-    pkill -9 -f "qs.*inir" 2>/dev/null || true
-    pkill -9 -f "quickshell.*inir" 2>/dev/null || true
-    pkill -9 -f "dev_hot_reload.py" 2>/dev/null || true
-    pkill -9 -f "keyboard_lock_state_daemon.py" 2>/dev/null || true
-    pkill -9 -f "inir_super_overview" 2>/dev/null || true
-    pkill -9 -f "innertube" 2>/dev/null || true
-    pkill -9 -f "applycolor.sh" 2>/dev/null || true
-}
+```bash
+SERPANTINUM_RE='^([^ ]*/)?(quickshell|qs) .*quickshell/([^ ]*/)?[sS]hell\.qml'
+INIR_RE='^([^ ]*/)?(inir-shell |(quickshell|qs) .*quickshell/inir)'
+script_re NAME      # "bash /path/NAME ..." or "/path/NAME ..."
+program_re NAME     # "/path/NAME ..."
 ```
+
+| Shell | Stopped, in this order |
+| :--- | :--- |
+| Serpantinum | `serpantinumd` (it would start the shell again), `quickshell`, `serpantinum-audio`, `serpantinum-core` with its trackers (S-17), helper scripts |
+| iNiR | `inir kill`, `inir-shell`, scripts under `quickshell/inir/`, helper scripts |
+| Skwd Mini | Its services and weather timer, then every `skwd-*-mini` and `skwd-mini-*` program |
+| Dusky | `waybar`, `mako` (masked, so that D-Bus does not start it again) |
+
+When you add a shell, use `script_re` and `program_re`. After a switch away, nothing of the old shell may be left in `ps`.
 
 ---
 

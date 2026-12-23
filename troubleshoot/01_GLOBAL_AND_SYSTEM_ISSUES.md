@@ -70,7 +70,7 @@ Two distinct root causes trigger this failure:
 luac -p ~/.config/hypr/edit_here/source/keybinds.lua
 
 # 2. Test ensure-running when shell is dead
-pkill -9 -f "quickshell.*[sS]hell\.qml"
+pkill -9 -f "^([^ ]*/)?(quickshell|qs) .*quickshell/([^ ]*/)?[sS]hell\.qml"
 ~/user_scripts/hypr/dusky_shell_switch.sh --ensure-running
 sleep 2
 ps aux | grep -E "quickshell|qs" | grep -v grep
@@ -194,8 +194,9 @@ iNiR executes via `/usr/bin/qs`, while Serpantinum executes via `quickshell`. St
 ### Solution & Remediation
 All teardown routines in `dusky_shell_switch.sh` use dual-matching patterns:
 ```bash
-pkill -9 -f "(/usr/bin/)?(qs|quickshell).*(inir)" 2>/dev/null || true
-pkill -9 -f "(/usr/bin/)?(qs|quickshell).*[sS]hell\.qml" 2>/dev/null || true
+# Tied to the program that runs (G-10)
+pkill -9 -f "^([^ ]*/)?(inir-shell |(quickshell|qs) .*quickshell/inir)" 2>/dev/null || true
+pkill -9 -f "^([^ ]*/)?(quickshell|qs) .*quickshell/([^ ]*/)?[sS]hell\.qml" 2>/dev/null || true
 ```
 
 ---
@@ -245,3 +246,112 @@ If one required `[templates.*]` key was missing, the merger appended the **whole
 python3 bundle/scripts/safe_config_merger.py --merge
 python3 -c "import tomllib,os; print(len(tomllib.load(open(os.path.expanduser('~/.config/matugen/config.toml'),'rb'))['templates']))"
 ```
+
+---
+
+## G-10: Switching Shells Kills Editors That Have a Shell File Open
+
+* **Status:** `[FIXED]`
+* **Affected Components:** `dusky_shell_switch.sh`
+* **Symptoms:**
+  - An editor or terminal command with `~/.config/quickshell/Shell.qml`, a file under `quickshell/inir/`, or just a name such as `serpantinumd` or `skwd-mini-` in its command line dies on a shell switch. Unsaved work is lost.
+
+### Root Cause Analysis
+`pkill -9 -f "quickshell.*[sS]hell\.qml"` and `pkill -9 -f "quickshell.*inir"` match the whole command line of any program, for example `nvim ~/.config/quickshell/Shell.qml`.
+
+### Solution & Remediation
+Every pattern is anchored to the program that runs, see [01_UNIVERSAL_SWITCHER_ENGINE.md](../01_UNIVERSAL_SWITCHER_ENGINE.md#5-dual-binary-teardown-qs-vs-quickshell-process-isolation). `osd_router.sh` had the same loose check and stayed silent while such a file was open.
+
+### Verification
+```bash
+tail -f ~/.config/quickshell/inir/shell.qml >/dev/null &    # stands in for an editor
+~/user_scripts/hypr/dusky_shell_switch.sh --inir-ii; sleep 4
+~/user_scripts/hypr/dusky_shell_switch.sh --dusky; sleep 2
+kill -0 %1 && echo "still there"; kill %1
+```
+
+---
+
+## G-11: Screen Does Not Lock When the Active Shell Has Crashed
+
+* **Status:** `[FIXED]`
+* **Severity:** Critical
+* **Affected Components:** `smart_lock.sh`
+* **Symptoms:**
+  - `Super + M`, idle lock, lid close or suspend leaves the session open if Serpantinum, iNiR or Skwd Mini is not running or hangs.
+
+### Root Cause Analysis
+The script handed the request to the shell and ended. Nobody checked whether the session was locked. `inir` without a running shell even starts a new one and drops the request.
+
+### Solution & Remediation
+After asking the shell, the script waits for `hyprctl locked` to become `true`. If that does not happen, `hyprlock` starts.
+
+### Verification
+Use stand-ins for the lockers in a temporary `HOME` and `PATH`: a locker that answers, one that fails, one that hangs, one that claims success without locking. Only the first may end without `hyprlock`.
+
+---
+
+## G-12: Settings Files Half Written, Wallpaper Names with Spaces or Quotes Ignored
+
+* **Status:** `[FIXED]`
+* **Affected Components:** `sync_wallpaper.sh`, `dusky_shell_switch.sh`, `matugen_config_snippet.toml`
+* **Symptoms:**
+  - A shell can start with default settings after a switch.
+  - A wallpaper such as `it's a wall.png` is not passed on to Serpantinum and iNiR.
+
+### Root Cause Analysis
+1. The JSON settings of the shells were truncated and rewritten in place, while the shell that was just starting read them.
+2. Paths were pasted into Python source code, and spaces were stripped from saved paths.
+
+### Solution & Remediation
+Settings are written to a new file that replaces the old one in one step, only if something differs, and with the same permissions. Paths are passed as arguments. Only one sync runs at a time. `safe_config_merger.py --merge` corrects the matugen hook of existing installations.
+
+---
+
+## G-13: Screen Never Turns Off, Super+Esc Does Nothing in Dusky
+
+* **Status:** `[FIXED]`
+* **Affected Components:** `~/.config/hypr/hypridle.conf`, `smart_sidebar.sh`
+* **Symptoms:**
+  - The screen stays on after the idle time. `Super + Esc` does not leave fullscreen in Dusky.
+  - `hyprctl dispatch dpms off` prints `error: ... ')' expected`.
+
+### Root Cause Analysis
+With a Lua config, `hyprctl dispatch` takes a Lua expression. The plain form is a syntax error, which hypridle and the script ignored.
+
+### Solution & Remediation
+```ini
+on-timeout = hyprctl dispatch 'hl.dsp.dpms({ action = "disable" })' || hyprctl dispatch dpms off
+on-resume  = hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })' || hyprctl dispatch dpms on
+```
+`safe_config_merger.py --merge` changes these lines, then: `systemctl --user restart hypridle.service`.
+
+---
+
+## G-14: Shortcuts Without Effect After Upstream Changes
+
+* **Status:** `[FIXED]`
+* **Affected Components:** `smart_control_center.sh`, `smart_panel.sh`, `smart_sidebar.sh`
+* **Symptoms:**
+  - `Super + Space` does nothing in Dusky, `Super + Esc` does nothing in Waffle.
+
+### Root Cause Analysis
+Dusky replaced its D-Bus control center with `dusky_center`. Waffle has no `sidebarRight` surface, and `inir` reports no error for it.
+
+### Solution & Remediation
+Dusky opens `dusky_center`, Waffle its notification center. Serpantinum's `Alt + 9` had the same cause: [S-18](../serpantinum/troubleshooting/01_SERPANTINUM_ISSUES_AND_FIXES.md#s-18-alt9-does-nothing-screen-time-counted-twice).
+
+---
+
+## G-15: Switcher Leaves No Shell, or a Locked Session Without a Locker
+
+* **Status:** `[FIXED]`
+* **Affected Components:** `dusky_shell_switch.sh`
+* **Symptoms:**
+  - Choosing a shell that is not installed stops the running one and starts nothing.
+  - A switch while Serpantinum, iNiR or Skwd Mini holds the screen lock leaves a locked session without a password field.
+  - Two switches can overlap if the first takes longer than ten seconds.
+  - Skwd Mini's weather timer runs on in every other shell, and fails every hour if no city is set.
+
+### Solution & Remediation
+The switcher checks the installation and the lock before it stops anything. The rules are listed in [01_UNIVERSAL_SWITCHER_ENGINE.md](../01_UNIVERSAL_SWITCHER_ENGINE.md#atomic-execution-guard). `--ensure-running` also starts a single missing Vitreus scene, for example the lock.

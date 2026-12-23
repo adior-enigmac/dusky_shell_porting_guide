@@ -219,8 +219,8 @@ Process teardown scripts matched processes using `quickshell.*shell.qml` (lowerc
 ### Solution & Patch Implementation
 Update all kill commands and process matchers across all scripts to use case-insensitive character classes `[sS]hell\.qml`:
 ```bash
-pkill -9 -f "quickshell.*[sS]hell\.qml" 2>/dev/null || true
-pkill -9 -f "qs.*[sS]hell\.qml" 2>/dev/null || true
+# Tied to the program, or editors with the file open die too (G-10)
+pkill -9 -f "^([^ ]*/)?(quickshell|qs) .*quickshell/([^ ]*/)?[sS]hell\.qml" 2>/dev/null || true
 ```
 
 ### Testing & Verification
@@ -322,6 +322,9 @@ Combined with `dusky_shell_switch.sh --ensure-running` attached to the Hyprland 
 ---
 
 ## S-07: Upstream Updater Overwrite Trap & Permanent Neutralization
+
+> [!TIP]
+> To update Serpantinum safely, use `dusky_shell_update.sh`: [06_UPDATING_SHELLS.md](../../06_UPDATING_SHELLS.md).
 
 * **Status:** `[FIXED]`
 * **Severity:** Critical (Configuration & Fix Destruction)
@@ -765,6 +768,53 @@ serpantinum-core --version && serpantinum-audio version && serpantinum-gamma --v
 cat ~/.config/quickshell/version.txt
 ~/user_scripts/hypr/dusky_shell_switch.sh serpantinum
 pgrep -af "serpantinumd|Shell\.qml|serpantinum-core|serpantinum-audio|hypr_event_stream"
+```
+
+---
+
+## S-17: serpantinum-core Processes Left Behind After a Switch
+
+* **Status:** `[FIXED]`
+* **Severity:** Medium (Memory and CPU, grows with every switch)
+* **Affected Components:** `dusky_shell_switch.sh`
+* **Symptoms:**
+  - `pgrep -af serpantinum-core` lists `screentime track` (twice) and `watch locks` for every earlier Serpantinum session, plus one core daemon.
+
+### Root Cause Analysis
+`serpantinumd` is stopped with `KILL`, so its own cleanup never runs, and `kill_serpantinum_all` only knew `serpantinum-audio`. The trackers of 2.7.x stayed alive.
+
+### Solution & Remediation
+`kill_serpantinum_all` runs `serpantinum-core quit` and then stops what is left of `serpantinum-core screentime`, `watch` and the daemon.
+
+### Verification
+```bash
+~/user_scripts/hypr/dusky_shell_switch.sh --serpantinum; sleep 5
+~/user_scripts/hypr/dusky_shell_switch.sh --dusky; sleep 2
+pgrep -af serpantinum-core      # nothing
+```
+
+---
+
+## S-18: Alt+9 Does Nothing, Screen Time Counted Twice
+
+* **Status:** `[FIXED]`
+* **Severity:** Medium
+* **Affected Components:** `smart_bar_toggle.sh`, `dusky_shell_switch.sh`
+* **Symptoms:**
+  - `Alt + 9` has no effect in Serpantinum since 2.7.4.
+  - Two `serpantinum-core screentime track` processes run after every start.
+
+### Root Cause Analysis
+1. `qs_manager.sh stop` was removed upstream. The script ignores unknown actions silently.
+2. `serpantinumd` starts `launch_daemon.sh` itself since 2.7. The switcher started it a second time.
+
+### Solution & Remediation
+1. `Alt + 9` uses `qs_manager.sh bar autohide`. The bar hides after about a second and comes back at the screen edge. Launcher and notifications keep working.
+2. The switcher only starts `serpantinumd`.
+
+### Verification
+```bash
+pgrep -fc '^[^ ]*serpantinum-core screentime'      # 1
 ```
 
 ---

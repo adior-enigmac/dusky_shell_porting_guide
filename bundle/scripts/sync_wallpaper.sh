@@ -7,13 +7,61 @@
 set -euo pipefail
 
 WP_PATH="${1:-}"
+
+# One at a time: switching twice in a row starts two of these, and both write the same files.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/dusky_sync_wallpaper.lock"
+flock -w 30 9 || exit 0
+
+# Sets one value in a JSON settings file, in one step and only if it differs. The shells watch these files: one that
+# reads a half written file falls back to its defaults and saves those over the user's settings.
+set_json() { # file value key...
+    [[ -f "$1" ]] || return 0
+    python3 - "$@" <<'PY' 2>/dev/null || true
+import json, os, shutil, sys, tempfile
+path, value, keys = os.path.realpath(sys.argv[1]), sys.argv[2], sys.argv[3:]
+with open(path, encoding="utf-8") as f:
+    text = f.read()
+data = node = json.loads(text)
+for key in keys[:-1]:
+    node = node.setdefault(key, {})
+if node.get(keys[-1]) == value:
+    sys.exit()
+node[keys[-1]] = value
+indent = next((len(l) - len(l.lstrip(" ")) for l in text.splitlines()[1:] if l.startswith(" ")), 2)
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".dusky-")
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=indent, ensure_ascii=False)
+        f.write("\n" if text.endswith("\n") else "")
+    shutil.copymode(path, tmp)
+    os.replace(tmp, path)
+except BaseException:
+    os.unlink(tmp)
+    raise
+PY
+}
+
+# The picture a running skwd-wall-still shows. Its arguments are read one by one: file names may contain spaces.
+still_shows() {
+    local pid arg
+    local -a args
+    for pid in $(pgrep -u "$UID" -f '^([^ ]*/)?skwd-wall-still ' || true); do
+        mapfile -d '' -t args < "/proc/$pid/cmdline" 2>/dev/null || continue
+        for arg in "${args[@]:1}"; do
+            [[ "$arg" == /* && -f "$arg" ]] && { printf '%s\n' "$arg"; return 0; }
+        done
+    done
+    return 0
+}
+
+first_line() { [[ -f "$1" ]] || return 0; IFS= read -r REPLY < "$1" || true; printf '%s\n' "${REPLY%$'\r'}"; }
 # true while skwd-wall is playing a video or a Wallpaper Engine scene: WP_PATH is then only its still, for the palette
 LIVE_WALLPAPER=false
 
 # If no path provided, detect current wallpaper from system state
 if [[ -z "$WP_PATH" ]]; then
     # 1. Check running skwd-wall-still instance
-    CURRENT_RUNNING="$(ps aux 2>/dev/null | grep "[s]kwd-wall-still" | grep -oP '/home/[^ "]+' | head -n 1 || true)"
+    CURRENT_RUNNING="$(still_shows)"
     if [[ -n "$CURRENT_RUNNING" && -f "$CURRENT_RUNNING" ]]; then
         WP_PATH="$CURRENT_RUNNING"
     fi
@@ -43,15 +91,7 @@ if [[ -z "$WP_PATH" ]]; then
         WP_PATH="$(awww query 2>/dev/null | grep -oP 'image: \K.*' | head -n 1 || true)"
     fi
 
-    # 4. Check current_wallpaper cache
-    if [[ -z "$WP_PATH" || ! -f "$WP_PATH" ]]; then
-        if [[ -f "$HOME/.cache/current_wallpaper" ]]; then
-            CACHED="$(head -n 1 "$HOME/.cache/current_wallpaper" 2>/dev/null | tr -d '[:space:]')"
-            [[ -n "$CACHED" && -f "$CACHED" ]] && WP_PATH="$CACHED"
-        fi
-    fi
-
-    # 5. Check skwd-wall-v2 config lastAppliedKey
+    # 4. Check skwd-wall-v2 config lastAppliedKey
     if [[ -z "$WP_PATH" || ! -f "$WP_PATH" ]]; then
         SKWD_KEY="$(python3 -c "import json; print(json.load(open('$HOME/.config/skwd-wall-v2/config.json')).get('components',{}).get('wallpaperSelector',{}).get('lastAppliedKey',''))" 2>/dev/null || true)"
         if [[ "$SKWD_KEY" == static:* ]]; then
@@ -62,10 +102,10 @@ if [[ -z "$WP_PATH" ]]; then
         fi
     fi
 
-    # 6. Check Dusky dark_wal fallback
+    # 5. Check Dusky dark_wal fallback
     if [[ -z "$WP_PATH" || ! -f "$WP_PATH" ]]; then
         if [[ -f "$HOME/.config/dusky/settings/dusky_theme/dark_wal" ]]; then
-            WP_PATH="$(head -n 1 "$HOME/.config/dusky/settings/dusky_theme/dark_wal" 2>/dev/null | tr -d '[:space:]')"
+            WP_PATH="$(first_line "$HOME/.config/dusky/settings/dusky_theme/dark_wal")"
         fi
     fi
 fi
@@ -77,29 +117,16 @@ fi
 
 # 1. Apply wallpaper via skwd-wall-still if available (only if not already running with this image)
 if [[ "$LIVE_WALLPAPER" == false ]] && command -v skwd-wall-still >/dev/null 2>&1; then
-    ALREADY_DISPLAYING="$(ps aux 2>/dev/null | grep "[s]kwd-wall-still" | grep -F "$WP_PATH" | head -n 1 || true)"
-    if [[ -z "$ALREADY_DISPLAYING" ]]; then
+    if [[ "$(still_shows)" != "$WP_PATH" ]]; then
         MONITOR="$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name // empty' 2>/dev/null || echo "eDP-1")"
         [[ -z "$MONITOR" ]] && MONITOR="eDP-1"
-        skwd-wall-still "$MONITOR" "$WP_PATH" --fill-mode fill --persist >/dev/null 2>&1 &
+        skwd-wall-still "$MONITOR" "$WP_PATH" --fill-mode fill --persist 9>&- </dev/null >/dev/null 2>&1 &
     fi
 fi
 
 # 2. Update skwd-wall-v2 config
-if [[ "$LIVE_WALLPAPER" == false && -f "$HOME/.config/skwd-wall-v2/config.json" ]]; then
-    python3 -c "
-import json
-path = '$HOME/.config/skwd-wall-v2/config.json'
-try:
-    with open(path, 'r') as f:
-        d = json.load(f)
-    fname = '$(basename "$WP_PATH")'
-    d.setdefault('components', {}).setdefault('wallpaperSelector', {})['lastAppliedKey'] = f'static:{fname}'
-    with open(path, 'w') as f:
-        json.dump(d, f, indent=2)
-except Exception:
-    pass
-" 2>/dev/null || true
+if [[ "$LIVE_WALLPAPER" == false ]]; then
+    set_json "$HOME/.config/skwd-wall-v2/config.json" "static:$(basename "$WP_PATH")" components wallpaperSelector lastAppliedKey
 fi
 
 # 3. Update Dusky state files
@@ -123,45 +150,19 @@ else
     cp -f "$WP_PATH" "$HOME/.cache/serpantinum/wallpaper/current_wallpaper_eDP-1.png" 2>/dev/null || true
 fi
 
-if [[ -f "$HOME/.config/serpantinum/settings.json" ]]; then
-    python3 -c "
-import json
-path = '$HOME/.config/serpantinum/settings.json'
-try:
-    with open(path, 'r') as f:
-        d = json.load(f)
-    d['wallpaper'] = '$WP_PATH'
-    with open(path, 'w') as f:
-        json.dump(d, f, indent=2)
-except Exception:
-    pass
-" 2>/dev/null || true
-fi
+set_json "$HOME/.config/serpantinum/settings.json" "$WP_PATH" wallpaper
 
 # 5. Update iNiR config & state
 mkdir -p "$HOME/.local/state/quickshell/user/generated/wallpaper"
 printf '%s\n' "$WP_PATH" > "$HOME/.local/state/quickshell/user/generated/wallpaper/path.txt"
-if [[ -f "$HOME/.config/inir/config.json" ]]; then
-    python3 -c "
-import json
-path = '$HOME/.config/inir/config.json'
-try:
-    with open(path, 'r') as f:
-        d = json.load(f)
-    d.setdefault('background', {})['wallpaperPath'] = '$WP_PATH'
-    with open(path, 'w') as f:
-        json.dump(d, f, indent=4)
-except Exception:
-    pass
-" 2>/dev/null || true
-fi
+set_json "$HOME/.config/inir/config.json" "$WP_PATH" background wallpaperPath
 
 # 6. Run Matugen to re-generate theme palettes for all shells & apps
 if [[ "$LIVE_WALLPAPER" == true ]]; then
     # skwd-wall runs matugen itself, with the scheme chosen in its settings
-    skwd-helm retheme >/dev/null 2>&1 || true
+    skwd-helm retheme 9>&- >/dev/null 2>&1 || true
 elif command -v matugen >/dev/null 2>&1; then
-    matugen --source-color-index=0 --mode=dark image "$WP_PATH" >/dev/null 2>&1 || true
+    matugen --source-color-index=0 --mode=dark image "$WP_PATH" 9>&- >/dev/null 2>&1 || true
 fi
 
 echo "[sync_wallpaper] Synchronized successfully with: $WP_PATH"

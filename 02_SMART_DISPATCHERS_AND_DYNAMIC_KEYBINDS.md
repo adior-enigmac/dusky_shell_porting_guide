@@ -34,17 +34,19 @@ Smart Dispatcher Script (~/user_scripts/hypr/smart_control_center.sh)
   - `vitreus`: `pleamar --say vitreus "emit launch_toggle"`
 
 ### 2.2 Lock Screen (`smart_lock.sh`)
-- **Shortcut**: `Super + M` (or lid close trigger)
+- **Shortcut**: `Super + M`, lid close, idle and before sleep (`hypridle.conf`)
+- **Always locks**: if the session is not locked a few seconds later (shell crashed, hangs, not installed), `hyprlock` starts instead (G-11).
 - **Routing**:
   - `dusky`: `hyprlock`
   - `serpantinum`: `bash ~/.config/quickshell/scripts/lock.sh`
-  - `inir*`: `inir lock lock`
-  - `vitreus`: `pleamar --say lockscreen "fact locked true"`, then checks `get locked`; falls back to `hyprlock` if the lock is not on
+  - `inir*`: `inir lock activate`
+  - `skwd-mini`: `skwd-mini-lock`
+  - `vitreus`: `pleamar --say lockscreen "fact locked true"`, then checks `get locked`
 
 ### 2.3 Control Center / Quick Settings (`smart_control_center.sh`)
 - **Shortcut**: `Super + Space`
 - **Routing**:
-  - `dusky`: `gdbus call --session --dest com.github.dusky.controlcenter ...`
+  - `dusky`: `dusky-run dusky_center` (the old D-Bus control center only if Dusky Center is missing)
   - `serpantinum`: `bash ~/.config/quickshell/scripts/qs_manager.sh toggle syspanel` (`qs-master` system panel with sliders, quick actions, power buttons)
   - `inir-waffle`: `inir wactionCenter toggle` (Windows 11 Action Center)
   - `inir-iris` / `inir-ii`: `inir controlPanel toggle` (Iris morph island / Material Control Center)
@@ -53,9 +55,10 @@ Smart Dispatcher Script (~/user_scripts/hypr/smart_control_center.sh)
 ### 2.4 Sidebar / Popout / Fullscreen (`smart_sidebar.sh`)
 - **Shortcut**: `Super + Escape`
 - **Routing**:
-  - `dusky`: `hyprctl dispatch fullscreen 0` (leaves fullscreen mode safely)
+  - `dusky`: `hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" })` through `hyprctl dispatch` (leaves fullscreen)
   - `serpantinum`: `quickshell -p ~/.config/quickshell/Shell.qml ipc call floating toggle` (toggles Quickactions floating sidebar: Calculator, Timer, Draw, Notes, System Usage)
-  - `inir*`: `inir sidebarRight toggle` (toggles right drawer)
+  - `inir-iris` / `inir-ii`: `inir sidebarRight toggle` (toggles right drawer)
+  - `inir-waffle`: `inir wnotificationCenter toggle` (notifications and calendar; Waffle has no right sidebar)
   - `vitreus`: `pleamar --say vitreus "emit desk_toggle"` (myPad)
 
 ### 2.5 Clipboard History (`smart_clipboard.sh`)
@@ -68,6 +71,7 @@ Smart Dispatcher Script (~/user_scripts/hypr/smart_control_center.sh)
 
 ### 2.6 Panel / Overview (`smart_panel.sh`) and Bar Toggle (`smart_bar_toggle.sh`)
 - **Shortcuts**: `Super + Alt + Space` and `Alt + 9`
+- **Bar, `serpantinum`**: `qs_manager.sh bar autohide` (S-18)
 - **Vitreus routing**:
   - Panel: `pleamar --say vitreus "emit ov_toggle"` (workspace overview)
   - Bar: `pleamar --say vitreus "emit bar_ah_toggle"` (auto-hide; the scene is not stopped, because it is also the notification server)

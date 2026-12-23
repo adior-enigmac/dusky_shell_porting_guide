@@ -66,11 +66,13 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 ├── 03_WALLPAPER_AND_THEME_RULES.md                 # skwd-wall-v2 single-ownership rules
 ├── 04_AI_AGENT_PORTING_PLAYBOOK.md                 # 8-Phase step-by-step automated porting playbook for AI
 ├── 05_CHANGELOG.md                                 # Full historical change record
+├── 06_UPDATING_SHELLS.md                           # Updating Serpantinum and iNiR without losing patches
 ├── bundle/                                         # Ready-to-deploy core bundle
 │   ├── README.md                                   # Bundle deployment guide
 │   ├── scripts/                                    # Ready-to-use production dispatchers & switcher
 │   │   ├── dusky_shell_switcher.py
 │   │   ├── dusky_shell_switch.sh
+│   │   ├── dusky_shell_update.sh
 │   │   ├── safe_config_merger.py
 │   │   ├── smart_launcher.sh
 │   │   ├── smart_control_center.sh
@@ -122,7 +124,7 @@ When bootstrapping on a fresh Dusky installation, clone these staging repositori
 │   ├── 08_TASKS_AND_ARCHITECTURE.md
 │   └── troubleshooting/                           # Dedicated Serpantinum Troubleshooting Folder
 │       ├── README.md                              # Troubleshooting guide & overview
-│       ├── 00_SERPANTINUM_ISSUE_TRACKER.md        # Serpantinum defect status table (S-01 to S-06)
+│       ├── 00_SERPANTINUM_ISSUE_TRACKER.md        # Serpantinum defect status table (S-01 to S-18)
 │       └── 01_SERPANTINUM_ISSUES_AND_FIXES.md     # Dedicated diagnostics & QML patches
 ├── inir/                                           # iNiR-specific porting suite
 │   ├── 00_PREREQUISITES_AND_DEPENDENCIES.md

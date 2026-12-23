@@ -10,8 +10,9 @@ case "$ACTIVE_SHELL" in
         fi
         ;;
     serpantinum)
-        if pgrep -f "[q]uickshell.*[sS]hell\.qml" >/dev/null 2>&1; then
-            exec bash "$HOME/.config/quickshell/scripts/qs_manager.sh" stop
+        if pgrep -f '^([^ ]*/)?(quickshell|qs) .*quickshell/[sS]hell\.qml' >/dev/null 2>&1; then
+            # Its own auto-hide: "stop" is gone since 2.7, and the whole shell would go with the bar.
+            exec bash "$HOME/.config/quickshell/scripts/qs_manager.sh" bar autohide
         else
             exec setsid nohup serpantinumd start </dev/null >/dev/null 2>&1 &
         fi
